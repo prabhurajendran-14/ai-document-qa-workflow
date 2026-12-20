@@ -38,10 +38,15 @@ class Limits(BaseModel):
     max_paragraphs: int = 2000
 
 
+class Routing(BaseModel):
+    confidence_threshold: float = 0.7
+
+
 class Settings(BaseModel):
     house_style: HouseStyle = HouseStyle()
     llm: LLMSettings = LLMSettings()
     limits: Limits = Limits()
+    routing: Routing = Routing()
     prompt_versions: dict[str, str] = {
         "defined_terms": "v1",
         "cross_references": "v1",

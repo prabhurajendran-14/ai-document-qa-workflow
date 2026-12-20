@@ -18,6 +18,9 @@ llm:
   input_price_per_mtok: 0.10
   output_price_per_mtok: 0.50
 
+routing:
+  confidence_threshold: 0.7      # findings below this go to human review; tune on dev data only
+
 limits:
   max_file_mb: 10
   max_paragraphs: 2000

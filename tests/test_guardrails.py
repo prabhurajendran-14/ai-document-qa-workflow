@@ -22,7 +22,7 @@ from docqa.llm_client import (
     TransientLLMError,
 )
 from docqa.models import Finding
-from docqa.pipeline import check_document
+from docqa.workflow import check_document
 from docqa.skills.llm import defined_terms
 from docqa.skills.llm.base import LLMSkillError, get_paragraphs
 
