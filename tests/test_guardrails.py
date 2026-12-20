@@ -221,6 +221,15 @@ def test_pipeline_falls_back_to_rules_when_llm_is_down():
     assert {f.skill for f in result.findings} == {"heading_styles", "leftover_markup"}
 
 
+def test_rejected_request_fails_the_skill_not_the_run():
+    settings = Settings(llm=LLM)
+    rejected = ValueError("400: model not found")  # stands in for an API error we do not retry
+    client, _ = client_for(rejected, rejected, rejected)
+    result = check_document(DOC, settings, client)
+    assert result.partial and "model not found" in result.failed_skills["defined_terms"]
+    assert result.findings  # rule findings still reported
+
+
 def test_pipeline_without_llm_is_rules_only():
     result = check_document(DOC, Settings(), client=None)
     assert result.partial and len(result.failed_skills) == 3

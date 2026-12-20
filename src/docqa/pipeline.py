@@ -42,4 +42,6 @@ def run_llm_skills(doc: Document, client: LLMClient | None,
             failed[skill] = f"LLM unavailable: {error}"
         except (LLMSkillError, CallBudgetExceeded) as error:
             failed[skill] = str(error)
+        except Exception as error:  # e.g. the API rejected the request (bad model ID or schema)
+            failed[skill] = f"unexpected error: {type(error).__name__}: {error}"
     return findings, failed
