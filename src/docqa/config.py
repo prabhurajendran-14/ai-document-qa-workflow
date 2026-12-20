@@ -71,7 +71,11 @@ def load_settings(path: Path | None = None) -> Settings:
     path = path or CONFIG_PATH
     with open(path, encoding="utf-8") as f:
         data = yaml.safe_load(f) or {}
-    return Settings.model_validate(data)
+    settings = Settings.model_validate(data)
+    # Environment variables override storage paths, e.g. to point tests or a demo at another database.
+    settings.storage.db_path = os.environ.get("DOCQA_DB_PATH", settings.storage.db_path)
+    settings.storage.log_dir = os.environ.get("DOCQA_LOG_DIR", settings.storage.log_dir)
+    return settings
 
 
 def load_prompt(skill: str, version: str) -> str:
