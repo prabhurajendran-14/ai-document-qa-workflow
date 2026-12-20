@@ -67,6 +67,23 @@ class Finding(BaseModel):
     confidence: float = Field(ge=0.0, le=1.0)
 
 
+class LLMFinding(BaseModel):
+    """What the model reports for one issue. Our code adds the skill name afterwards."""
+
+    paragraph_index: int = Field(ge=0, description="Index of the paragraph containing the quote.")
+    quote: str = Field(min_length=1, description="The problem text, copied exactly from the paragraph.")
+    issue: str = Field(min_length=1, description="What is wrong, in one sentence.")
+    suggested_fix: str = Field(min_length=1, description="How to fix it, in one sentence.")
+    severity: Literal["low", "medium", "high"]
+    confidence: float = Field(ge=0.0, le=1.0, description="How sure you are that this is a real issue.")
+
+
+class FindingsReport(BaseModel):
+    """The input of the report_findings tool: every issue found, or an empty list."""
+
+    findings: list[LLMFinding]
+
+
 class HouseStyle(BaseModel):
     """The house style documents are checked against."""
 

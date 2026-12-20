@@ -1,0 +1,20 @@
+# Settings for doc-qa-checker. Secrets (the API key) live in .env, never here.
+
+house_style:
+  body_font: Calibri
+  body_size: 11
+
+llm:
+  model: claude-haiku-5-5        # confirm the current model ID on Anthropic's models page
+  max_tokens: 2048               # cap on output tokens per call
+  max_tool_turns: 8              # most model turns one skill may take on one document
+  max_paragraphs_per_fetch: 60   # largest range get_paragraphs returns at once
+  timeout_seconds: 60
+  # USD per million tokens, used to log the cost of each run. Check current pricing.
+  input_price_per_mtok: 0.10
+  output_price_per_mtok: 0.50
+
+prompt_versions:
+  defined_terms: v1
+  cross_references: v1
+  party_names: v1
