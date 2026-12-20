@@ -39,6 +39,7 @@ class Report:
     failed_skills: dict[str, str] = field(default_factory=dict)
     error: str | None = None
     meta: DocumentMeta | None = None  # paragraph, table and word counts
+    context: dict[int, str] = field(default_factory=dict)  # paragraph text, for reviewers
 
     @property
     def partial(self) -> bool:
@@ -99,6 +100,8 @@ def build_workflow(settings: Settings, client: LLMClient | None):
         }
 
     def report(state: CheckState) -> dict:
+        paragraphs = state["document"].paragraphs
+        cited = {f.paragraph_index for f in state["checked"]}
         return {"report": Report(
             document=state["document"].name,
             status="needs_review" if state["review_queue"] else "final",
@@ -108,6 +111,7 @@ def build_workflow(settings: Settings, client: LLMClient | None):
             dismissed=state["dismissed"],
             failed_skills=state["failed_skills"],
             meta=state["document"].meta,
+            context={i: paragraphs[i].text for i in sorted(cited)},
         )}
 
     graph = StateGraph(CheckState)

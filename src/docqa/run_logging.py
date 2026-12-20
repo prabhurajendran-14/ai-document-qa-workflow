@@ -94,6 +94,7 @@ def check_and_log(path: str | Path, settings: Settings, client: LLMClient | None
         conn = storage.connect(settings.storage.database())
         try:
             storage.save_run(conn, log)
+            storage.save_findings(conn, log.run_id, report)
         finally:
             conn.close()
     return report, log
