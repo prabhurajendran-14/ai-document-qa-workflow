@@ -21,7 +21,7 @@ from langgraph.graph import END, START, StateGraph
 from docqa.config import Settings
 from docqa.guardrails import BlockedFinding, InputError, evidence_check
 from docqa.llm_client import LLMClient
-from docqa.models import Document, Finding
+from docqa.models import Document, DocumentMeta, Finding
 from docqa.pipeline import load_document, run_llm_skills
 from docqa.skills.rules import run_rules
 
@@ -38,6 +38,7 @@ class Report:
     dismissed: list[Finding] = field(default_factory=list)     # confidence below the floor
     failed_skills: dict[str, str] = field(default_factory=dict)
     error: str | None = None
+    meta: DocumentMeta | None = None  # paragraph, table and word counts
 
     @property
     def partial(self) -> bool:
@@ -106,6 +107,7 @@ def build_workflow(settings: Settings, client: LLMClient | None):
             blocked=state["blocked"],
             dismissed=state["dismissed"],
             failed_skills=state["failed_skills"],
+            meta=state["document"].meta,
         )}
 
     graph = StateGraph(CheckState)

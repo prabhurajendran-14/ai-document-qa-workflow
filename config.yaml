@@ -26,6 +26,10 @@ limits:
   max_file_mb: 10
   max_paragraphs: 2000
 
+storage:
+  log_dir: logs          # one JSON line per run in logs/runs.jsonl (git-ignored)
+  db_path: docqa.db      # SQLite database file (git-ignored)
+
 prompt_versions:
   defined_terms: v3
   cross_references: v3

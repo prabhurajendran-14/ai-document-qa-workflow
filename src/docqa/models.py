@@ -84,6 +84,54 @@ class FindingsReport(BaseModel):
     findings: list[LLMFinding]
 
 
+class SkillStats(BaseModel):
+    """What one skill did in one run."""
+
+    reported: int = 0
+    queued: int = 0
+    dismissed: int = 0
+    blocked: int = 0
+    failed: str | None = None  # reason, if the skill did not run
+    calls: int = 0
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cost_usd: float = 0.0
+    latency_seconds: float = 0.0  # time spent waiting for the model
+
+
+class RunTotals(BaseModel):
+    reported: int = 0
+    queued: int = 0
+    dismissed: int = 0
+    blocked: int = 0
+    calls: int = 0
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cost_usd: float = 0.0
+
+
+class RunLog(BaseModel):
+    """One record per checked document: the observability data for the run."""
+
+    run_id: str
+    timestamp: str  # ISO 8601, UTC
+    document: str
+    status: str
+    partial: bool
+    error: str | None = None
+    paragraph_count: int | None = None
+    table_count: int | None = None
+    word_count: int | None = None
+    model: str | None = None  # None for a rules-only run
+    prompt_versions: dict[str, str] = {}
+    confidence_threshold: float
+    discard_below: float
+    latency_seconds: float  # whole run, wall clock
+    skills: dict[str, SkillStats]
+    totals: RunTotals
+    errors: list[dict] = []  # API errors that were retried: skill, kind, attempt
+
+
 class HouseStyle(BaseModel):
     """The house style documents are checked against."""
 

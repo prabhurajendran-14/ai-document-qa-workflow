@@ -43,11 +43,23 @@ class Routing(BaseModel):
     discard_below: float = 0.2
 
 
+class Storage(BaseModel):
+    log_dir: str = "logs"
+    db_path: str = "docqa.db"
+
+    def log_path(self) -> Path:
+        return REPO_ROOT / self.log_dir / "runs.jsonl"
+
+    def database(self) -> Path:
+        return REPO_ROOT / self.db_path
+
+
 class Settings(BaseModel):
     house_style: HouseStyle = HouseStyle()
     llm: LLMSettings = LLMSettings()
     limits: Limits = Limits()
     routing: Routing = Routing()
+    storage: Storage = Storage()
     prompt_versions: dict[str, str] = {
         "defined_terms": "v3",
         "cross_references": "v3",

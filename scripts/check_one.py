@@ -10,13 +10,14 @@ import argparse
 
 from docqa.config import load_settings
 from docqa.llm_client import LLMClient
-from docqa.workflow import check_document
+from docqa.run_logging import check_and_log
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Check one Word document.")
     parser.add_argument("path")
     parser.add_argument("--rules-only", action="store_true", help="skip the LLM skills")
+    parser.add_argument("--no-log", action="store_true", help="do not write the run log")
     args = parser.parse_args()
 
     settings = load_settings()
@@ -27,8 +28,9 @@ def main() -> None:
         except RuntimeError as error:  # no API key
             print(f"{error}\nRunning rules only.\n")
 
-    report = check_document(args.path, settings, client)
+    report, log = check_and_log(args.path, settings, client, write=not args.no_log)
 
+    print(f"Run ID:   {log.run_id}  ({log.latency_seconds:.1f} s)")
     print(f"Document: {report.document}")
     print(f"Status:   {report.status}{'  (PARTIAL)' if report.partial else ''}")
     if report.error:
@@ -62,6 +64,8 @@ def main() -> None:
         print(f"Calls: {len(client.calls)} ok, {len(client.errors)} retried errors")
         print(f"Tokens: {tokens_in} in, {tokens_out} out")
         print(f"Estimated cost: ${client.total_cost:.5f}")
+    if not args.no_log:
+        print(f"\nLogged to {settings.storage.log_path()} and {settings.storage.database()}")
 
 
 if __name__ == "__main__":
