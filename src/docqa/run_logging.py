@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from docqa import storage
@@ -57,7 +57,7 @@ def build_run_log(report: Report, client: LLMClient | None, settings: Settings,
     meta = report.meta
     return RunLog(
         run_id=run_id or str(uuid.uuid4()),
-        timestamp=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        timestamp=datetime.now(UTC).isoformat(timespec="seconds"),
         document=report.document,
         status=report.status,
         partial=report.partial,

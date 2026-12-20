@@ -1,10 +1,9 @@
 import json
 
+import make_dataset
 import pytest
 from docx import Document
 from docx.oxml.ns import qn
-
-import make_dataset
 
 
 def full_text(paragraph) -> str:

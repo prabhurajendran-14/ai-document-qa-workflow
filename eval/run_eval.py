@@ -21,9 +21,9 @@ import json
 import subprocess
 import sys
 import time
-from datetime import datetime, timezone
+from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Callable
 
 from docqa.config import REPO_ROOT, Settings, load_settings
 from docqa.llm_client import LLMClient
@@ -158,7 +158,7 @@ def evaluate(split: str, settings: Settings, make_client: Callable[[], LLMClient
     return {
         "run": run,
         "split": split,
-        "date": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "date": datetime.now(UTC).isoformat(timespec="seconds"),
         "git_commit": git_commit(),
         "settings": settings_used,
         "skills_run": [s for s in ALL_SKILLS if s in skills_run],

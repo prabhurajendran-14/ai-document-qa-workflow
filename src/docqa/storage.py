@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -95,7 +95,7 @@ def save_run(conn: sqlite3.Connection, log: RunLog) -> None:
     conn.commit()
 
 
-def save_findings(conn: sqlite3.Connection, run_id: str, report: "Report") -> None:
+def save_findings(conn: sqlite3.Connection, run_id: str, report: Report) -> None:
     rows = []
     routed = [("reported", f, None) for f in report.findings]
     routed += [("queued", f, None) for f in report.review_queue]
@@ -193,7 +193,7 @@ def record_decision(conn: sqlite3.Connection, finding_id: int, accepted: bool,
 
     conn.execute("INSERT INTO reviews (finding_id, accepted, reviewer, decided_at) VALUES (?, ?, ?, ?)",
                  (finding_id, int(accepted), reviewer,
-                  datetime.now(timezone.utc).isoformat(timespec="seconds")))
+                  datetime.now(UTC).isoformat(timespec="seconds")))
     waiting = conn.execute(
         """SELECT COUNT(*) FROM findings f LEFT JOIN reviews r ON r.finding_id = f.id
            WHERE f.run_id = ? AND f.route = 'queued' AND r.finding_id IS NULL""",

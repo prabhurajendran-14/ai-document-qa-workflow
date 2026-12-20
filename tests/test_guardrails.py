@@ -22,9 +22,9 @@ from docqa.llm_client import (
     TransientLLMError,
 )
 from docqa.models import Finding
-from docqa.workflow import check_document
 from docqa.skills.llm import defined_terms
 from docqa.skills.llm.base import LLMSkillError, get_paragraphs
+from docqa.workflow import check_document
 
 LLM = LLMSettings(api_retries=2, backoff_seconds=1.0, schema_retries=2, max_calls_per_document=10)
 

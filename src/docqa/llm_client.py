@@ -7,8 +7,9 @@ replays scripted responses, so tests are free, fast and never touch the network.
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any, Callable, Protocol
+from typing import Any, Protocol
 
 from docqa.config import LLMSettings, get_api_key
 
@@ -144,7 +145,7 @@ class LLMClient:
     sleep: Callable[[float], None] = time.sleep  # tests pass a fake so they never wait
 
     @classmethod
-    def from_settings(cls, settings: LLMSettings) -> "LLMClient":
+    def from_settings(cls, settings: LLMSettings) -> LLMClient:
         backend = AnthropicBackend(settings.model, get_api_key(), settings.timeout_seconds)
         return cls(backend=backend, settings=settings)
 
