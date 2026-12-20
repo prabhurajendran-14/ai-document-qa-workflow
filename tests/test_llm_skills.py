@@ -60,8 +60,9 @@ def test_empty_report_means_no_findings(sample):
 
 def test_invalid_report_raises(sample):
     bad = dict(GOOD_FINDING, confidence=1.7)  # outside 0..1
-    client = LLMClient(backend=FakeBackend([reply(("report_findings", {"findings": [bad]}))]),
-                       settings=SETTINGS)
+    bad_reply = reply(("report_findings", {"findings": [bad]}))
+    # One try plus SETTINGS.schema_retries (2) retries, all invalid.
+    client = LLMClient(backend=FakeBackend([bad_reply] * 3), settings=SETTINGS)
     with pytest.raises(LLMSkillError, match="validation"):
         defined_terms.check(sample, client)
 

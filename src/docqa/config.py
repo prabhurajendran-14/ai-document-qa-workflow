@@ -25,13 +25,23 @@ class LLMSettings(BaseModel):
     max_tool_turns: int = 8
     max_paragraphs_per_fetch: int = 60
     timeout_seconds: float = 60
+    schema_retries: int = 2
+    api_retries: int = 3
+    backoff_seconds: float = 1.0
+    max_calls_per_document: int = 30
     input_price_per_mtok: float = 0.10
     output_price_per_mtok: float = 0.50
+
+
+class Limits(BaseModel):
+    max_file_mb: float = 10
+    max_paragraphs: int = 2000
 
 
 class Settings(BaseModel):
     house_style: HouseStyle = HouseStyle()
     llm: LLMSettings = LLMSettings()
+    limits: Limits = Limits()
     prompt_versions: dict[str, str] = {
         "defined_terms": "v1",
         "cross_references": "v1",

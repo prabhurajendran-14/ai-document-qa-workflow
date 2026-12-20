@@ -10,9 +10,17 @@ llm:
   max_tool_turns: 8              # most model turns one skill may take on one document
   max_paragraphs_per_fetch: 60   # largest range get_paragraphs returns at once
   timeout_seconds: 60
+  schema_retries: 2              # re-asks after a report fails validation, then the skill is marked failed
+  api_retries: 3                 # retries after a timeout, rate limit or server error
+  backoff_seconds: 1.0           # waits 1, 2, 4 seconds between those retries
+  max_calls_per_document: 30     # cost cap: most model calls for one document
   # USD per million tokens, used to log the cost of each run. Check current pricing.
   input_price_per_mtok: 0.10
   output_price_per_mtok: 0.50
+
+limits:
+  max_file_mb: 10
+  max_paragraphs: 2000
 
 prompt_versions:
   defined_terms: v1

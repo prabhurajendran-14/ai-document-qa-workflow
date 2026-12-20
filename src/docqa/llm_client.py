@@ -8,9 +8,21 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass, field
-from typing import Any, Protocol
+from typing import Any, Callable, Protocol
 
 from docqa.config import LLMSettings, get_api_key
+
+
+class TransientLLMError(Exception):
+    """A failure worth retrying: timeout, lost connection, rate limit or server error."""
+
+
+class LLMUnavailableError(Exception):
+    """The API kept failing after every retry."""
+
+
+class CallBudgetExceeded(Exception):
+    """The per-document cap on model calls was reached (the cost cap)."""
 
 
 @dataclass
@@ -48,6 +60,14 @@ class CallRecord:
     cost_usd: float
 
 
+@dataclass
+class ErrorRecord:
+    skill: str
+    kind: str  # exception class name
+    message: str
+    attempt: int
+
+
 class Backend(Protocol):
     def create(self, *, system: str, messages: list[dict], tools: list[dict],
                max_tokens: int) -> LLMResponse: ...
@@ -62,14 +82,23 @@ class AnthropicBackend:
         self.model = model
 
     def create(self, *, system, messages, tools, max_tokens) -> LLMResponse:
-        message = self.client.messages.create(
-            model=self.model,
-            system=system,
-            messages=messages,
-            tools=tools,
-            tool_choice={"type": "any"},  # the model must call a tool, never reply in free text
-            max_tokens=max_tokens,
-        )
+        import anthropic
+
+        try:
+            message = self.client.messages.create(
+                model=self.model,
+                system=system,
+                messages=messages,
+                tools=tools,
+                tool_choice={"type": "any"},  # the model must call a tool, never reply in free text
+                max_tokens=max_tokens,
+            )
+        except anthropic.APIConnectionError as error:  # includes timeouts
+            raise TransientLLMError(str(error)) from error
+        except anthropic.APIStatusError as error:
+            if error.status_code == 429 or error.status_code >= 500:  # rate limit, overloaded, server
+                raise TransientLLMError(f"HTTP {error.status_code}: {error}") from error
+            raise  # 400, 401 and so on are our mistake: retrying will not help
         blocks: list[ToolCall | TextBlock] = []
         for block in message.content:
             if block.type == "tool_use":
@@ -85,7 +114,10 @@ class AnthropicBackend:
 
 
 class FakeBackend:
-    """Replays scripted responses in order and keeps every request for inspection."""
+    """Replays scripted responses in order and keeps every request for inspection.
+
+    A scripted item that is an exception is raised instead of returned, to simulate failures.
+    """
 
     def __init__(self, responses: list[LLMResponse]):
         self.responses = list(responses)
@@ -96,7 +128,10 @@ class FakeBackend:
                               "tools": tools, "max_tokens": max_tokens})
         if not self.responses:
             raise RuntimeError("FakeBackend ran out of scripted responses")
-        return self.responses.pop(0)
+        item = self.responses.pop(0)
+        if isinstance(item, Exception):
+            raise item
+        return item
 
 
 @dataclass
@@ -104,6 +139,9 @@ class LLMClient:
     backend: Backend
     settings: LLMSettings
     calls: list[CallRecord] = field(default_factory=list)
+    errors: list[ErrorRecord] = field(default_factory=list)
+    attempts: int = 0  # every request sent, including failed ones; the cost cap counts these
+    sleep: Callable[[float], None] = time.sleep  # tests pass a fake so they never wait
 
     @classmethod
     def from_settings(cls, settings: LLMSettings) -> "LLMClient":
@@ -115,17 +153,34 @@ class LLMClient:
                 + output_tokens * self.settings.output_price_per_mtok) / 1_000_000
 
     def call(self, skill: str, *, system: str, messages: list[dict], tools: list[dict]) -> LLMResponse:
-        start = time.perf_counter()
-        response = self.backend.create(system=system, messages=messages, tools=tools,
-                                       max_tokens=self.settings.max_tokens)
+        retries = self.settings.api_retries
+        for attempt in range(retries + 1):
+            if self.attempts >= self.settings.max_calls_per_document:
+                raise CallBudgetExceeded(
+                    f"reached the cap of {self.settings.max_calls_per_document} calls for this document")
+            self.attempts += 1
+            start = time.perf_counter()
+            try:
+                response = self.backend.create(system=system, messages=messages, tools=tools,
+                                               max_tokens=self.settings.max_tokens)
+            except TransientLLMError as error:
+                self.errors.append(ErrorRecord(skill, type(error).__name__, str(error), attempt + 1))
+                if attempt == retries:
+                    raise LLMUnavailableError(f"{skill}: API still failing after {retries} retries") from error
+                self.sleep(self.settings.backoff_seconds * 2 ** attempt)  # 1, 2, 4 ... seconds
+                continue
+            self.record(skill, response, time.perf_counter() - start)
+            return response
+        raise AssertionError("unreachable")
+
+    def record(self, skill: str, response: LLMResponse, latency: float) -> None:
         self.calls.append(CallRecord(
             skill=skill,
             input_tokens=response.input_tokens,
             output_tokens=response.output_tokens,
-            latency_seconds=time.perf_counter() - start,
+            latency_seconds=latency,
             cost_usd=self.cost(response.input_tokens, response.output_tokens),
         ))
-        return response
 
     @property
     def total_cost(self) -> float:
