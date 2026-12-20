@@ -140,3 +140,13 @@ def test_anthropic_backend_converts_sdk_response(monkeypatch):
     assert sent["tool_choice"] == {"type": "any"}
     assert response.tool_calls[0].name == "report_findings"
     assert (response.input_tokens, response.output_tokens) == (12, 3)
+
+
+def test_every_prompt_version_is_complete():
+    for version in ("v1", "v2", "v3"):
+        for skill in LLM_SKILLS:
+            text = load_prompt(skill, version)
+            assert "<document_text>" in text and "report_findings" in text
+    # v2 adds exactly the "report only real issues" rule to v1.
+    v1, v2 = load_prompt("party_names", "v1"), load_prompt("party_names", "v2")
+    assert "Report only real issues" in v2 and "Report only real issues" not in v1
