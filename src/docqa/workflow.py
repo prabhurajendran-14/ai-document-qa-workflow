@@ -35,6 +35,7 @@ class Report:
     findings: list[Finding] = field(default_factory=list)      # in the report
     review_queue: list[Finding] = field(default_factory=list)  # waiting for a person
     blocked: list[BlockedFinding] = field(default_factory=list)
+    dismissed: list[Finding] = field(default_factory=list)     # confidence below the floor
     failed_skills: dict[str, str] = field(default_factory=dict)
     error: str | None = None
 
@@ -55,6 +56,7 @@ class CheckState(TypedDict, total=False):
     blocked: list[BlockedFinding]
     confident: list[Finding]
     review_queue: list[Finding]
+    dismissed: list[Finding]
     report: Report
 
 
@@ -85,10 +87,14 @@ def build_workflow(settings: Settings, client: LLMClient | None):
         return {"checked": kept, "blocked": blocked}
 
     def route(state: CheckState) -> dict:
+        # Three ways out: report (sure), review queue (unsure), dismissed (the model
+        # rated it so low that it is effectively saying "this is not an issue").
         threshold = settings.routing.confidence_threshold
+        floor = settings.routing.discard_below
         return {
             "confident": [f for f in state["checked"] if f.confidence >= threshold],
-            "review_queue": [f for f in state["checked"] if f.confidence < threshold],
+            "review_queue": [f for f in state["checked"] if floor <= f.confidence < threshold],
+            "dismissed": [f for f in state["checked"] if f.confidence < floor],
         }
 
     def report(state: CheckState) -> dict:
@@ -98,6 +104,7 @@ def build_workflow(settings: Settings, client: LLMClient | None):
             findings=state["confident"],
             review_queue=state["review_queue"],
             blocked=state["blocked"],
+            dismissed=state["dismissed"],
             failed_skills=state["failed_skills"],
         )}
 

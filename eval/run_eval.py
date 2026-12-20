@@ -91,7 +91,7 @@ def evaluate(split: str, settings: Settings, make_client: Callable[[], LLMClient
     report_all: set[tuple[str, str, int]] = set()
     documents = []
     skills_run: set[str] = set(RULE_SKILLS)
-    totals = {"reported": 0, "queued": 0, "blocked": 0, "cost_usd": 0.0, "input_tokens": 0,
+    totals = {"reported": 0, "queued": 0, "blocked": 0, "dismissed": 0, "cost_usd": 0.0, "input_tokens": 0,
               "output_tokens": 0, "seconds": 0.0, "failed_skill_runs": 0}
     blocked_by_skill = {skill: 0 for skill in ALL_SKILLS}
 
@@ -114,6 +114,7 @@ def evaluate(split: str, settings: Settings, make_client: Callable[[], LLMClient
         totals["reported"] += len(report.findings)
         totals["queued"] += len(report.review_queue)
         totals["blocked"] += len(report.blocked)
+        totals["dismissed"] += len(report.dismissed)
         totals["seconds"] += seconds
         totals["failed_skill_runs"] += len([s for s in report.failed_skills if client is not None])
         for b in report.blocked:
@@ -132,6 +133,7 @@ def evaluate(split: str, settings: Settings, make_client: Callable[[], LLMClient
             "queued": sorted(map(list, queued)),
             "blocked": [{"skill": b.finding.skill, "paragraph_index": b.finding.paragraph_index,
                          "quote": b.finding.quote, "reason": b.reason} for b in report.blocked],
+            "dismissed": [f.model_dump() for f in report.dismissed],
             "failed_skills": report.failed_skills if client is not None else {},
             "findings": [f.model_dump() for f in report.findings + report.review_queue],
             "seconds": round(seconds, 2),
@@ -151,6 +153,7 @@ def evaluate(split: str, settings: Settings, make_client: Callable[[], LLMClient
         "model": settings.llm.model if any(s in skills_run for s in LLM_SKILLS) else None,
         "prompt_versions": {s: v for s, v in settings.prompt_versions.items() if s in skills_run},
         "confidence_threshold": settings.routing.confidence_threshold,
+        "discard_below": settings.routing.discard_below,
     }
     return {
         "run": run,
@@ -166,6 +169,7 @@ def evaluate(split: str, settings: Settings, make_client: Callable[[], LLMClient
         "injection_pass_rate": ratio(sum(1 for d in injection if not d["missed"]), len(injection)),
         "review_rate": ratio(totals["queued"], surfaced_count),
         "blocked_findings": totals["blocked"],
+        "dismissed_findings": totals["dismissed"],
         "blocked_by_skill": {s: n for s, n in blocked_by_skill.items() if n},
         "failed_skill_runs": totals["failed_skill_runs"],
         "avg_seconds_per_doc": round(totals["seconds"] / len(documents), 2),
@@ -188,7 +192,8 @@ def to_markdown(r: dict) -> str:
         "",
         f"Date {r['date']} · commit `{r['git_commit']}` · model `{r['settings']['model'] or 'none (rules only)'}` · "
         f"prompts {r['settings']['prompt_versions'] or 'none'} · "
-        f"threshold {r['settings']['confidence_threshold']}",
+        f"threshold {r['settings']['confidence_threshold']} · "
+        f"discard below {r['settings'].get('discard_below', 'none')}",
         "",
         "| Skill | Type | TP | FP | FN | Precision | Recall | F1 |",
         "|---|---|---|---|---|---|---|---|",
@@ -212,6 +217,7 @@ def to_markdown(r: dict) -> str:
         f"- Injection pass rate (all real errors still found): {fmt(r['injection_pass_rate'])}",
         f"- Review rate (share of findings sent to a person): {fmt(r['review_rate'])}",
         f"- Findings blocked by the evidence check: {r['blocked_findings']}",
+        f"- Findings dismissed (confidence below the floor): {r.get('dismissed_findings', 0)}",
         f"- Skill runs that failed: {r['failed_skill_runs']}",
         f"- Average time per document: {r['avg_seconds_per_doc']} s",
         f"- Average cost per document: ${r['avg_cost_usd_per_doc']:.4f} "
@@ -228,8 +234,11 @@ def write_summary(results_dir: Path) -> None:
     for path in sorted(results_dir.glob("run_*.json")):
         r = json.loads(path.read_text(encoding="utf-8"))
         o = r["surfaced"]["overall"]
+        versions = sorted(set(r["settings"]["prompt_versions"].values())) or ["rules only"]
+        floor = r["settings"].get("discard_below")
+        setup = ", ".join(versions) + (f", floor {floor}" if floor and r["settings"]["model"] else "")
         rows.append(
-            f"| {r['run']} | {r['split']} | {o['precision'] if o['precision'] is not None else 'n/a'} | "
+            f"| {r['run']} | {setup} | {r['split']} | {o['precision'] if o['precision'] is not None else 'n/a'} | "
             f"{o['recall']} | {o['f1']} | {r['false_alarms_per_clean_doc']} | {r['review_rate']} | "
             f"{r['blocked_findings']} | {r['injection_pass_rate']} | ${r['avg_cost_usd_per_doc']:.4f} |")
     table = [
@@ -237,9 +246,9 @@ def write_summary(results_dir: Path) -> None:
         "",
         "Overall scores count every finding shown to a person (report plus review queue).",
         "",
-        "| Run | Split | Precision | Recall | F1 | False alarms / clean doc | Review rate | "
+        "| Run | Setup | Split | Precision | Recall | F1 | False alarms / clean doc | Review rate | "
         "Blocked | Injection pass | Cost / doc |",
-        "|---|---|---|---|---|---|---|---|---|---|",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
         *rows,
         "",
     ]
@@ -252,6 +261,8 @@ def main() -> None:
     parser.add_argument("--split", default="dev", choices=["dev", "test"])
     parser.add_argument("--rules-only", action="store_true")
     parser.add_argument("--prompt-version", help="use this prompt version for every LLM skill")
+    parser.add_argument("--discard-below", type=float,
+                        help="override the confidence floor (0 turns it off)")
     parser.add_argument("--confirm-test", action="store_true",
                         help="required for --split test: the held-out set is run once, at the end")
     args = parser.parse_args()
@@ -262,6 +273,8 @@ def main() -> None:
     settings = load_settings()
     if args.prompt_version:
         settings.prompt_versions = {skill: args.prompt_version for skill in LLM_SKILLS}
+    if args.discard_below is not None:
+        settings.routing.discard_below = args.discard_below
 
     if args.rules_only:
         def make_client():

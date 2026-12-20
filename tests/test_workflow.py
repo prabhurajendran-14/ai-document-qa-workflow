@@ -94,3 +94,22 @@ def test_review_decisions_finalise_the_report():
     done = apply_review(half, {0: False})  # reject the remaining one
     assert done.status == "final" and done.review_queue == []
     assert len(done.findings) == before + 1
+
+
+def test_very_low_confidence_is_dismissed_not_queued():
+    result = run(
+        report(finding(13, "section 3", 0.05)),  # model is effectively saying "not an issue"
+        report(finding(4, "section 5", 0.40)),   # unsure -> queue
+        report(),
+    )
+    assert [f.quote for f in result.dismissed] == ["section 3"]
+    assert [f.quote for f in result.review_queue] == ["section 5"]
+    assert "section 3" not in {f.quote for f in result.findings}
+
+
+def test_floor_of_zero_turns_dismissal_off():
+    settings = Settings(llm=LLM, routing=Routing(discard_below=0.0))
+    client = LLMClient(backend=FakeBackend([report(finding(13, "section 3", 0.05)), report(), report()]),
+                       settings=LLM, sleep=lambda seconds: None)
+    result = check_document(DOC, settings, client)
+    assert result.dismissed == [] and [f.quote for f in result.review_queue] == ["section 3"]

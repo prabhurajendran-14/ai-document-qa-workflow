@@ -48,6 +48,8 @@ def main() -> None:
     for b in report.blocked:
         print(f"  {b.finding.skill}: {b.finding.quote!r} - {b.reason}")
 
+    print(f"Dismissed as not an issue (confidence below the floor): {len(report.dismissed)}")
+
     if report.failed_skills:
         print("\nSkills that did not run")
         for skill, reason in report.failed_skills.items():

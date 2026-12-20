@@ -40,6 +40,7 @@ class Limits(BaseModel):
 
 class Routing(BaseModel):
     confidence_threshold: float = 0.7
+    discard_below: float = 0.2
 
 
 class Settings(BaseModel):
@@ -48,9 +49,9 @@ class Settings(BaseModel):
     limits: Limits = Limits()
     routing: Routing = Routing()
     prompt_versions: dict[str, str] = {
-        "defined_terms": "v1",
-        "cross_references": "v1",
-        "party_names": "v1",
+        "defined_terms": "v3",
+        "cross_references": "v3",
+        "party_names": "v3",
     }
 
 

@@ -20,12 +20,13 @@ llm:
 
 routing:
   confidence_threshold: 0.7      # findings below this go to human review; tune on dev data only
+  discard_below: 0.2             # below this the model is effectively saying "not an issue": drop and log
 
 limits:
   max_file_mb: 10
   max_paragraphs: 2000
 
 prompt_versions:
-  defined_terms: v1
-  cross_references: v1
-  party_names: v1
+  defined_terms: v3
+  cross_references: v3
+  party_names: v3
