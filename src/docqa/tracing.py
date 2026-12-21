@@ -113,6 +113,19 @@ def set_tracer(tracer: Tracer) -> None:
     _current = tracer
 
 
+def only_our_spans(span: Any) -> bool:
+    """Export only the spans this project creates.
+
+    Libraries can emit OpenTelemetry spans of their own: the Anthropic SDK records every API
+    call. Langfuse would collect those too, counting each call's tokens and cost twice and
+    adding account IDs to the trace. Our model_call generations already carry the usage,
+    plus the skill name, attempt number and any error.
+    """
+    from langfuse import is_langfuse_span
+
+    return is_langfuse_span(span)
+
+
 def make_tracer(settings: config.Settings) -> Tracer:
     """A Langfuse tracer if tracing is enabled and keys are set, otherwise the no-op tracer."""
     load_dotenv(config.REPO_ROOT / ".env")
@@ -124,7 +137,8 @@ def make_tracer(settings: config.Settings) -> Tracer:
     from langfuse import Langfuse
 
     base_url = os.environ.get("LANGFUSE_BASE_URL") or os.environ.get("LANGFUSE_HOST")
-    client = Langfuse(public_key=public, secret_key=secret, base_url=base_url)
+    client = Langfuse(public_key=public, secret_key=secret, base_url=base_url,
+                      should_export_span=only_our_spans)
     return LangfuseTracer(client, capture_content=settings.tracing.capture_content)
 
 

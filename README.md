@@ -80,7 +80,8 @@ Every run is observable at two levels:
   each run becomes one trace: a span per workflow step and per skill, and a generation per
   model call with its tokens, cost, latency and any error. Langfuse's SDK is built on
   OpenTelemetry. Each evaluation run is a Langfuse session, so runs can be compared side by
-  side, and every run log stores its trace link.
+  side, and every run log stores its trace link. Only the project's own spans are exported:
+  the Anthropic SDK emits spans of its own, which would count every call's cost twice.
 - **Private by default.** Traces carry timings, counts, tokens and cost, never document text
   or prompts, unless `tracing.capture_content` is switched on in `config.yaml`. Real client
   documents should not be sent to a third-party service without permission.
@@ -177,7 +178,7 @@ The API: `POST /check` (upload), `GET /runs`, `GET /runs/{id}`, `GET /review-que
   dev set; the test set was used once.
 - **Tests never call the API.** The LLM client talks to a small backend interface; tests use
   a fake that replays scripted responses, including failures. CI needs no secrets and costs
-  nothing. 92 tests run on Python 3.11 and 3.13, including tracing tests that capture
+  nothing. 94 tests run on Python 3.11 and 3.13, including tracing tests that capture
   real Langfuse spans in memory.
 - **Plain functions first, then the graph.** The steps in `pipeline.py` are ordinary,
   separately tested functions; `workflow.py` wires them into LangGraph for the bad-input
@@ -204,7 +205,7 @@ app/review_app.py      Streamlit: check, review queue, metrics
 prompts/               v1, v2 and v3 of each LLM prompt
 scripts/               dataset generator, single-document check
 eval/                  evaluation harness and every run's results
-tests/                 92 tests
+tests/                 94 tests
 ```
 
 ## Limits

@@ -124,3 +124,32 @@ def test_tracing_is_off_without_keys(tmp_path, monkeypatch):
 def no_tracer_leaks():
     yield
     tracing.set_tracer(tracing.Tracer())
+
+
+def test_only_our_own_spans_are_exported():
+    """The Anthropic SDK emits its own spans; exporting them would double-count cost."""
+    from opentelemetry.sdk.trace import ReadableSpan
+    from opentelemetry.sdk.util.instrumentation import InstrumentationScope
+
+    def span(scope):
+        return ReadableSpan(name="x", instrumentation_scope=InstrumentationScope(scope))
+
+    assert tracing.only_our_spans(span("langfuse-sdk")) is True
+    assert tracing.only_our_spans(span("com.anthropic.sdk.python")) is False
+
+
+def test_the_filter_is_installed(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "REPO_ROOT", tmp_path)
+    monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", f"pk-lf-test-{uuid.uuid4()}")
+    monkeypatch.setenv("LANGFUSE_SECRET_KEY", "sk-lf-test")
+    monkeypatch.setenv("LANGFUSE_BASE_URL", "http://localhost:9")
+    created = {}
+
+    class Recorder:
+        def __init__(self, **kwargs):
+            created.update(kwargs)
+
+    import langfuse
+    monkeypatch.setattr(langfuse, "Langfuse", Recorder)
+    tracing.make_tracer(Settings())
+    assert created["should_export_span"] is tracing.only_our_spans
