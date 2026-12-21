@@ -30,7 +30,7 @@ from docqa.llm_client import LLMClient
 from docqa.run_logging import check_and_log
 
 app = FastAPI(
-    title="doc-qa-checker",
+    title="AI Document QA Workflow",
     description="Checks Word documents for style and consistency issues, with guardrails, "
                 "human review and run logging.",
     version="0.1.0",

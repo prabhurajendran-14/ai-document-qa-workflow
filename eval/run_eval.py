@@ -256,7 +256,7 @@ def write_summary(results_dir: Path) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Evaluate doc-qa-checker on the synthetic dataset.")
+    parser = argparse.ArgumentParser(description="Evaluate the AI Document QA Workflow on the synthetic dataset.")
     parser.add_argument("--run", required=True, help="run label, e.g. A, B or C")
     parser.add_argument("--split", default="dev", choices=["dev", "test"])
     parser.add_argument("--rules-only", action="store_true")

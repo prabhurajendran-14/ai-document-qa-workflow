@@ -1,4 +1,4 @@
-# Settings for doc-qa-checker. Secrets (the API key) live in .env, never here.
+# Settings for AI Document QA Workflow. Secrets (the API key) live in .env, never here.
 
 house_style:
   body_font: Calibri

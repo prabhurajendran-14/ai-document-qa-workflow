@@ -21,7 +21,7 @@ from docqa.display import highlight
 from docqa.llm_client import LLMClient
 from docqa.run_logging import check_and_log
 
-st.set_page_config(page_title="doc-qa-checker", page_icon="📄", layout="wide")
+st.set_page_config(page_title="AI Document QA Workflow", page_icon="📄", layout="wide")
 
 settings = load_settings()
 conn = storage.connect(settings.storage.database())
@@ -46,7 +46,7 @@ def show_finding(f: dict, with_context: bool = True) -> None:
 
 # --- Sidebar ------------------------------------------------------------------
 
-st.sidebar.title("📄 doc-qa-checker")
+st.sidebar.title("📄 AI Document QA Workflow")
 # Fixed labels: if a label changed (say, a count in it), Streamlit would reset the choice.
 page = st.sidebar.radio("Page", ["Check a document", "Review queue", "Runs and metrics"],
                         key="page", label_visibility="collapsed")

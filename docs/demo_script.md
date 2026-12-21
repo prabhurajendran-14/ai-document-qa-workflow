@@ -7,7 +7,7 @@ little larger (Ctrl + plus). Speak slowly; it is fine to do several takes.
 
 | Time | Show | Say (roughly) |
 |---|---|---|
-| 0:00 | README on GitHub, top | "This is doc-qa-checker. It checks Word documents for the issues a document production team catches by hand: fonts, heading styles, leftover tracked changes, numbering, placeholders, defined terms, party names and cross-references." |
+| 0:00 | README on GitHub, top | "This is the AI Document QA Workflow. It checks Word documents for the issues a document production team catches by hand: fonts, heading styles, leftover tracked changes, numbering, placeholders, defined terms, party names and cross-references." |
 | 0:20 | README diagram | "Five checks are plain rules. Three need judgement, so an LLM does them, with guardrails: every finding must quote the document word for word, and anything the model is unsure about goes to a person instead of the report." |
 | 0:40 | Review app, Check page: upload `engagement_letter_19.docx`, press Check | "Here I upload a contract letter. It takes about six seconds and costs a fifth of a penny." |
 | 0:55 | The report, scroll to the highlighted findings | "It found a heading typed as bold text, and a tracked change left in. Each finding shows the paragraph with the problem highlighted, and a suggested fix." |

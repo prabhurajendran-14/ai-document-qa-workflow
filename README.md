@@ -1,9 +1,10 @@
-# doc-qa-checker
+# AI Document QA Workflow
 
-[![CI](https://github.com/prabhurajendran-14/doc-qa-checker/actions/workflows/ci.yml/badge.svg)](https://github.com/prabhurajendran-14/doc-qa-checker/actions/workflows/ci.yml)
+[![CI](https://github.com/prabhurajendran-14/ai-document-qa-workflow/actions/workflows/ci.yml/badge.svg)](https://github.com/prabhurajendran-14/ai-document-qa-workflow/actions/workflows/ci.yml)
 
-An LLM workflow that checks Word documents for style and consistency issues, with guardrails,
-human review and evaluation. Rule-based checks handle what can be checked exactly; an LLM
+An AI workflow that checks Word documents for style and consistency issues, built with LLM
+tool calling, LangGraph orchestration, guardrails, human-in-the-loop review and a measured
+evaluation framework. Rule-based checks handle what can be checked exactly; an LLM
 handles what needs judgement; every LLM finding must quote the document word for word, and
 uncertain findings go to a person instead of the report.
 
@@ -122,8 +123,8 @@ real errors found in every LLM run. The one miss and its cause are discussed in
 Requires Python 3.11 or newer.
 
 ```bash
-git clone https://github.com/prabhurajendran-14/doc-qa-checker.git
-cd doc-qa-checker
+git clone https://github.com/prabhurajendran-14/ai-document-qa-workflow.git
+cd ai-document-qa-workflow
 python -m venv .venv
 .venv\Scripts\activate          # Windows; on macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
