@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 
+from docqa import tracing
 from docqa.config import load_settings
 from docqa.llm_client import LLMClient
 from docqa.run_logging import check_and_log
@@ -21,6 +22,7 @@ def main() -> None:
     args = parser.parse_args()
 
     settings = load_settings()
+    tracer = tracing.setup(settings)
     client = None
     if not args.rules_only:
         try:
@@ -66,6 +68,9 @@ def main() -> None:
         print(f"Estimated cost: ${client.total_cost:.5f}")
     if not args.no_log:
         print(f"\nLogged to {settings.storage.log_path()} and {settings.storage.database()}")
+    if log.trace_url:
+        print(f"Langfuse trace: {log.trace_url}")
+    tracer.flush()  # send any buffered spans before the script exits
 
 
 if __name__ == "__main__":

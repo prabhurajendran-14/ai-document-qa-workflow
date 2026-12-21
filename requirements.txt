@@ -16,6 +16,9 @@ python-multipart==0.0.37
 # Human review app
 streamlit==1.68.0
 
+# Tracing (optional at runtime: off unless Langfuse keys are set)
+langfuse==5.3.0
+
 # Config
 python-dotenv==1.2.4
 pyyaml==6.0.5

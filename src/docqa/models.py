@@ -130,6 +130,8 @@ class RunLog(BaseModel):
     skills: dict[str, SkillStats]
     totals: RunTotals
     errors: list[dict] = []  # API errors that were retried: skill, kind, attempt
+    trace_id: str | None = None   # Langfuse trace for this run, when tracing is on
+    trace_url: str | None = None
 
 
 class HouseStyle(BaseModel):

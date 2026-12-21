@@ -11,6 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
+from docqa import tracing
 from docqa.config import LLMSettings, get_api_key
 
 
@@ -161,17 +162,30 @@ class LLMClient:
                     f"reached the cap of {self.settings.max_calls_per_document} calls for this document")
             self.attempts += 1
             start = time.perf_counter()
-            try:
-                response = self.backend.create(system=system, messages=messages, tools=tools,
-                                               max_tokens=self.settings.max_tokens)
-            except TransientLLMError as error:
-                self.errors.append(ErrorRecord(skill, type(error).__name__, str(error), attempt + 1))
-                if attempt == retries:
-                    raise LLMUnavailableError(f"{skill}: API still failing after {retries} retries") from error
-                self.sleep(self.settings.backoff_seconds * 2 ** attempt)  # 1, 2, 4 ... seconds
-                continue
-            self.record(skill, response, time.perf_counter() - start)
-            return response
+            tracer = tracing.current()
+            with tracer.generation(f"{skill}.model_call", model=self.settings.model,
+                                   input={"system": system, "messages": messages},
+                                   metadata={"attempt": attempt + 1}) as generation:
+                try:
+                    response = self.backend.create(system=system, messages=messages, tools=tools,
+                                                   max_tokens=self.settings.max_tokens)
+                except TransientLLMError as error:
+                    generation.update(level="ERROR", status_message=f"{type(error).__name__}: {error}")
+                    self.errors.append(ErrorRecord(skill, type(error).__name__, str(error), attempt + 1))
+                    if attempt == retries:
+                        raise LLMUnavailableError(
+                            f"{skill}: API still failing after {retries} retries") from error
+                    self.sleep(self.settings.backoff_seconds * 2 ** attempt)  # 1, 2, 4 ... seconds
+                    continue
+                self.record(skill, response, time.perf_counter() - start)
+                call = self.calls[-1]
+                generation.update(
+                    output=([{"tool": c.name, "input": c.input} for c in response.tool_calls]
+                            if tracer.capture_content else {"tools": [c.name for c in response.tool_calls]}),
+                    usage_details={"input": call.input_tokens, "output": call.output_tokens},
+                    cost_details={"total": call.cost_usd},
+                )
+                return response
         raise AssertionError("unreachable")
 
     def record(self, skill: str, response: LLMResponse, latency: float) -> None:

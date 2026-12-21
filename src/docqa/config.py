@@ -43,6 +43,11 @@ class Routing(BaseModel):
     discard_below: float = 0.2
 
 
+class Tracing(BaseModel):
+    enabled: bool = True
+    capture_content: bool = False
+
+
 class Storage(BaseModel):
     log_dir: str = "logs"
     db_path: str = "docqa.db"
@@ -60,6 +65,7 @@ class Settings(BaseModel):
     limits: Limits = Limits()
     routing: Routing = Routing()
     storage: Storage = Storage()
+    tracing: Tracing = Tracing()
     prompt_versions: dict[str, str] = {
         "defined_terms": "v3",
         "cross_references": "v3",

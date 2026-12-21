@@ -16,7 +16,8 @@ from __future__ import annotations
 
 import sqlite3
 import tempfile
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager
 from functools import lru_cache
 from pathlib import Path
 
@@ -24,12 +25,21 @@ from fastapi import Depends, FastAPI, HTTPException, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from docqa import storage
+from docqa import storage, tracing
 from docqa.config import Settings, load_settings
 from docqa.llm_client import LLMClient
 from docqa.run_logging import check_and_log
 
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    tracing.setup(get_settings())  # Langfuse tracing, if keys are set
+    yield
+    tracing.current().flush()
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="AI Document QA Workflow",
     description="Checks Word documents for style and consistency issues, with guardrails, "
                 "human review and run logging.",
@@ -83,6 +93,7 @@ def health(settings: Settings = Depends(get_settings),
         "llm_configured": client is not None,
         "model": settings.llm.model if client is not None else None,
         "prompt_versions": settings.prompt_versions,
+        "tracing": tracing.current().enabled,
     }
 
 

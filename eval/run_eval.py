@@ -25,6 +25,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 
+from docqa import tracing
 from docqa.config import REPO_ROOT, Settings, load_settings
 from docqa.llm_client import LLMClient
 from docqa.skills.llm import LLM_SKILLS
@@ -97,9 +98,15 @@ def evaluate(split: str, settings: Settings, make_client: Callable[[], LLMClient
 
     for number, (doc_id, info) in enumerate(sorted(labels.items()), start=1):
         client = make_client()  # a fresh client per document, so the cost cap is per document
-        start = time.perf_counter()
-        report = check_document(str(data_dir / split / f"{doc_id}.docx"), settings, client)
-        seconds = time.perf_counter() - start
+        tracer = tracing.current()
+        # With tracing on, each evaluation run is one Langfuse session: its documents' traces
+        # are grouped and tagged, so two runs can be compared side by side.
+        with tracer.span("check_document", metadata={"doc_id": doc_id, "kind": info["kind"]},
+                         tags=["eval", f"run-{run}", split], session_id=f"eval-{run}-{split}"):
+            trace_id = tracer.trace_id()
+            start = time.perf_counter()
+            report = check_document(str(data_dir / split / f"{doc_id}.docx"), settings, client)
+            seconds = time.perf_counter() - start
 
         gold = {(f["skill"], f["paragraph_index"]) for f in info["findings"]}
         reported = {(f.skill, f.paragraph_index) for f in report.findings}
@@ -137,6 +144,7 @@ def evaluate(split: str, settings: Settings, make_client: Callable[[], LLMClient
             "failed_skills": report.failed_skills if client is not None else {},
             "findings": [f.model_dump() for f in report.findings + report.review_queue],
             "seconds": round(seconds, 2),
+            "trace_id": trace_id,
             "cost_usd": round(client.total_cost, 6) if client is not None else 0.0,
         })
         print(f"[{number:>2}/{len(labels)}] {doc_id:<24} found {len(gold & surfaced)}/{len(gold)}  "
@@ -271,6 +279,7 @@ def main() -> None:
         sys.exit("The test set is held out. Tune on dev; run test once at the end with --confirm-test.")
 
     settings = load_settings()
+    tracing.setup(settings)
     if args.prompt_version:
         settings.prompt_versions = {skill: args.prompt_version for skill in LLM_SKILLS}
     if args.discard_below is not None:
@@ -285,6 +294,7 @@ def main() -> None:
         make_client()  # fail now, not on document 1, if the API key is missing
 
     results = evaluate(args.split, settings, make_client, args.run)
+    tracing.current().flush()
 
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     stem = f"run_{args.run}_{args.split}"

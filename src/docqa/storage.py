@@ -157,6 +157,7 @@ def run_report(conn: sqlite3.Connection, run_id: str) -> dict | None:
         "blocked": [f for f in findings if f["route"] == "blocked"],
         "cost_usd": run["cost_usd"],
         "latency_seconds": run["latency_seconds"],
+        "trace_url": log.get("trace_url"),
     }
 
 

@@ -15,7 +15,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from docqa import storage
+from docqa import storage, tracing
 from docqa.config import load_settings
 from docqa.display import highlight
 from docqa.llm_client import LLMClient
@@ -25,6 +25,15 @@ st.set_page_config(page_title="AI Document QA Workflow", page_icon="📄", layou
 
 settings = load_settings()
 conn = storage.connect(settings.storage.database())
+
+
+@st.cache_resource
+def start_tracing() -> tracing.Tracer:
+    """Set up Langfuse tracing once per app process, not on every rerun."""
+    return tracing.setup(settings)
+
+
+start_tracing()
 
 SEVERITY_ICON = {"high": "🔴", "medium": "🟠", "low": "🟡"}
 
@@ -56,7 +65,8 @@ reviewer = st.sidebar.text_input("Your name (for reviews)", key="reviewer")
 st.sidebar.caption(f"Model: {settings.llm.model}  \nPrompts: "
                    f"{', '.join(sorted(set(settings.prompt_versions.values())))}  \n"
                    f"Report ≥ {settings.routing.confidence_threshold} · "
-                   f"discard < {settings.routing.discard_below}")
+                   f"discard < {settings.routing.discard_below}  \n"
+                   f"Tracing: {'Langfuse' if tracing.current().enabled else 'off'}")
 
 
 # --- Page 1: check a document -------------------------------------------------
@@ -91,6 +101,8 @@ if page == "Check a document":
             cols[3].metric("Dismissed / blocked",
                            f"{len(result['dismissed'])} / {len(result['blocked'])}")
             cols[4].metric("Cost · time", f"${result['cost_usd']:.4f} · {result['latency_seconds']:.1f}s")
+            if result.get("trace_url"):
+                st.markdown(f"[View this run's trace in Langfuse]({result['trace_url']})")
             if result["partial"]:
                 st.warning("Partial report: some skills did not run. " +
                            "; ".join(f"{k}: {v}" for k, v in result["failed_skills"].items()))

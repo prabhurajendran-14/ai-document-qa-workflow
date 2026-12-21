@@ -18,6 +18,7 @@ from typing import Literal, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
+from docqa import tracing
 from docqa.config import Settings
 from docqa.guardrails import BlockedFinding, InputError, evidence_check
 from docqa.llm_client import LLMClient
@@ -114,9 +115,19 @@ def build_workflow(settings: Settings, client: LLMClient | None):
             context={i: paragraphs[i].text for i in sorted(cited)},
         )}
 
+    def traced(node):
+        """Run a node inside a tracing span named after it, recording what it produced."""
+        def run(state: CheckState) -> dict:
+            with tracing.current().span(f"step.{node.__name__}") as span:
+                update = node(state)
+                span.update(output=summarise(update))
+                return update
+        run.__name__ = node.__name__
+        return run
+
     graph = StateGraph(CheckState)
     for node in (parse, rules, llm_skills, guardrails, route, report):
-        graph.add_node(node.__name__, node)
+        graph.add_node(node.__name__, traced(node))
     graph.add_edge(START, "parse")
     graph.add_conditional_edges("parse", after_parse, ["rules", "llm_skills", END])
     graph.add_edge(["rules", "llm_skills"], "guardrails")  # waits for both branches
@@ -124,6 +135,25 @@ def build_workflow(settings: Settings, client: LLMClient | None):
     graph.add_edge("route", "report")
     graph.add_edge("report", END)
     return graph.compile()
+
+
+def summarise(update: dict) -> dict:
+    """Counts only, never document text, so step spans are safe to send anywhere."""
+    summary: dict = {}
+    for key, value in update.items():
+        if isinstance(value, list):
+            summary[key] = len(value)
+        elif isinstance(value, dict):
+            summary[key] = sorted(value)
+        elif key == "error":
+            summary[key] = value
+        elif key == "report":
+            summary.update(status=value.status, reported=len(value.findings),
+                           queued=len(value.review_queue), dismissed=len(value.dismissed),
+                           blocked=len(value.blocked))
+        elif key == "document":
+            summary["paragraphs"] = len(value.paragraphs)
+    return summary
 
 
 def check_document(path: str, settings: Settings, client: LLMClient | None) -> Report:

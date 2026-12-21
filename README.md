@@ -54,6 +54,7 @@ flowchart TD
     Q --> H["person accepts / rejects<br/>(Streamlit app)"]
     H --> REP
     REP --> S[("SQLite + JSON-lines<br/>run log")]
+    REP -.-> LF["Langfuse traces<br/>(optional)"]
 ```
 
 The steps are a **LangGraph** workflow ([graph generated from the code](docs/workflow.md)).
@@ -67,6 +68,22 @@ Rule skills and LLM skills run in parallel and join at the guardrails.
   free text.
 - **Every finding** from every skill has the same shape, so guardrails, routing, storage and
   evaluation treat rule and LLM findings alike.
+
+### Observability
+
+Every run is observable at two levels:
+
+- **Run log (always on).** One structured record per document, as a JSON line and a SQLite
+  row: status, findings reported, queued, dismissed and blocked per skill, tokens, cost,
+  latency and retried errors. The review app's metrics page charts it.
+- **Traces in [Langfuse](https://langfuse.com) (optional).** With Langfuse keys in `.env`,
+  each run becomes one trace: a span per workflow step and per skill, and a generation per
+  model call with its tokens, cost, latency and any error. Langfuse's SDK is built on
+  OpenTelemetry. Each evaluation run is a Langfuse session, so runs can be compared side by
+  side, and every run log stores its trace link.
+- **Private by default.** Traces carry timings, counts, tokens and cost, never document text
+  or prompts, unless `tracing.capture_content` is switched on in `config.yaml`. Real client
+  documents should not be sent to a third-party service without permission.
 
 ### Guardrails
 
@@ -134,6 +151,10 @@ cp .env.example .env            # then add ANTHROPIC_API_KEY=... (optional)
 
 Without an API key everything still runs as a rules-only checker.
 
+To turn on tracing, create a free [Langfuse Cloud](https://cloud.langfuse.com) project, then
+add its keys to `.env` (`LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL`).
+Each run then prints, and the review app links to, its trace.
+
 | To | Run |
 |---|---|
 | Check one document | `python scripts/check_one.py data/synthetic/dev/engagement_letter_19.docx` |
@@ -156,12 +177,14 @@ The API: `POST /check` (upload), `GET /runs`, `GET /runs/{id}`, `GET /review-que
   dev set; the test set was used once.
 - **Tests never call the API.** The LLM client talks to a small backend interface; tests use
   a fake that replays scripted responses, including failures. CI needs no secrets and costs
-  nothing. 87 tests run on Python 3.11 and 3.13.
+  nothing. 92 tests run on Python 3.11 and 3.13, including tracing tests that capture
+  real Langfuse spans in memory.
 - **Plain functions first, then the graph.** The steps in `pipeline.py` are ordinary,
   separately tested functions; `workflow.py` wires them into LangGraph for the bad-input
   branch, the parallel join and the routing.
-- **SQLite and JSON lines.** Enough for a single-user tool, with no server to run; every
-  number on the metrics page is one SQL query away.
+- **SQLite and JSON lines, plus optional tracing.** The run log is enough for a single-user
+  tool, with no server to run; Langfuse adds per-call traces when a team needs to debug or
+  compare runs, and stays off by default.
 
 ## Project structure
 
@@ -174,13 +197,14 @@ src/docqa/
   llm_client.py        Anthropic backend, fake backend, retries, cost cap, usage records
   workflow.py          LangGraph graph and confidence routing
   run_logging.py       RunLog to JSON lines and SQLite
+  tracing.py           optional Langfuse (OpenTelemetry) tracing, off without keys
   storage.py           SQLite: runs, findings, review decisions
   api.py               FastAPI service
 app/review_app.py      Streamlit: check, review queue, metrics
 prompts/               v1, v2 and v3 of each LLM prompt
 scripts/               dataset generator, single-document check
 eval/                  evaluation harness and every run's results
-tests/                 87 tests
+tests/                 92 tests
 ```
 
 ## Limits

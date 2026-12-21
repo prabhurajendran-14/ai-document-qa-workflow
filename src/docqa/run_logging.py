@@ -15,7 +15,7 @@ import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 
-from docqa import storage
+from docqa import storage, tracing
 from docqa.config import Settings
 from docqa.llm_client import LLMClient
 from docqa.models import RunLog, RunTotals, SkillStats
@@ -84,11 +84,26 @@ def write_jsonl(log: RunLog, path: Path) -> None:
 
 
 def check_and_log(path: str | Path, settings: Settings, client: LLMClient | None,
-                  write: bool = True) -> tuple[Report, RunLog]:
-    """Check a document, time it, and record the run in the JSON log and SQLite."""
-    start = time.perf_counter()
-    report = check_document(str(path), settings, client)
-    log = build_run_log(report, client, settings, time.perf_counter() - start)
+                  write: bool = True, tags: list[str] | None = None,
+                  session_id: str | None = None) -> tuple[Report, RunLog]:
+    """Check a document, time it, and record the run in the JSON log and SQLite.
+
+    With tracing on, the whole run is one trace; its ID and URL go into the run log so the
+    API, the review app and the database all link to it.
+    """
+    run_id = str(uuid.uuid4())
+    tracer = tracing.current()
+    with tracer.span("check_document", metadata={"run_id": run_id, "document": Path(path).name},
+                     tags=tags, session_id=session_id) as root:
+        trace_id = tracer.trace_id()
+        start = time.perf_counter()
+        report = check_document(str(path), settings, client)
+        log = build_run_log(report, client, settings, time.perf_counter() - start, run_id=run_id)
+        log.trace_id, log.trace_url = trace_id, tracer.trace_url(trace_id)
+        root.update(output={"status": log.status, "partial": log.partial,
+                            "reported": log.totals.reported, "queued": log.totals.queued,
+                            "dismissed": log.totals.dismissed, "blocked": log.totals.blocked,
+                            "cost_usd": log.totals.cost_usd})
     if write:
         write_jsonl(log, settings.storage.log_path())
         conn = storage.connect(settings.storage.database())

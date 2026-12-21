@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from docqa import tracing
 from docqa.config import Settings
 from docqa.guardrails import InputError, check_paragraph_limit, validate_input
 from docqa.llm_client import CallBudgetExceeded, LLMClient, LLMUnavailableError
@@ -36,12 +37,18 @@ def run_llm_skills(doc: Document, client: LLMClient | None,
         if failed and any("unavailable" in reason for reason in failed.values()):
             failed[skill] = "skipped: LLM unavailable"  # no point retrying a down API per skill
             continue
-        try:
-            findings.extend(check(doc, client, settings.prompt_versions[skill]))
-        except LLMUnavailableError as error:
-            failed[skill] = f"LLM unavailable: {error}"
-        except (LLMSkillError, CallBudgetExceeded) as error:
-            failed[skill] = str(error)
-        except Exception as error:  # e.g. the API rejected the request (bad model ID or schema)
-            failed[skill] = f"unexpected error: {type(error).__name__}: {error}"
+        version = settings.prompt_versions[skill]
+        with tracing.current().span(f"skill.{skill}", metadata={"prompt_version": version}) as span:
+            try:
+                found = check(doc, client, version)
+                findings.extend(found)
+                span.update(output={"findings": len(found)})
+            except LLMUnavailableError as error:
+                failed[skill] = f"LLM unavailable: {error}"
+            except (LLMSkillError, CallBudgetExceeded) as error:
+                failed[skill] = str(error)
+            except Exception as error:  # e.g. the API rejected the request (bad model ID or schema)
+                failed[skill] = f"unexpected error: {type(error).__name__}: {error}"
+            if skill in failed:
+                span.update(level="ERROR", status_message=failed[skill])
     return findings, failed
