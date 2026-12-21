@@ -86,6 +86,12 @@ Every run is observable at two levels:
   or prompts, unless `tracing.capture_content` is switched on in `config.yaml`. Real client
   documents should not be sent to a third-party service without permission.
 
+![A run traced in Langfuse: workflow steps, each LLM skill and each model call, with time and cost](docs/images/langfuse_trace.png)
+
+*One real run in Langfuse: 6.45 s and $0.0017 in total. The tree shows each workflow step,
+each LLM skill and each model call with its own time and cost; the run summary on the right
+holds counts only, with no document text.*
+
 ### Guardrails
 
 | Guardrail | What it does |
