@@ -39,7 +39,7 @@ the code reading it. This project is about doing the second kind **safely and me
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TD
     U[".docx upload<br/>API · app · CLI"] --> P["parse<br/>input limits"]
     P -- bad file --> X["rejected_input"]
     P --> R["5 rule skills"]
