@@ -120,6 +120,7 @@ footer a{color:var(--ink-2)}
 <link rel="stylesheet" href="case-study.css">
 <link rel="stylesheet" href="visuals.css">
 <link rel="stylesheet" href="depth.css">
+<link rel="stylesheet" href="observability.css">
 </head>
 <body>
 
@@ -128,7 +129,7 @@ footer a{color:var(--ink-2)}
   <div class="wrap">
     <strong><span class="product-mark" aria-hidden="true">✓</span> AI Document QA</strong>
     <nav aria-label="Sections">
-      <a href="#how">Workflow</a><a href="#results">Evaluation</a><a href="#demo">Walkthrough</a>
+      <a href="#how">Workflow</a><a href="#results">Evaluation</a><a href="#trace">Observability</a><a href="#demo">Walkthrough</a>
       <a class="navapp" href="app/">Try the demo</a>
     </nav>
   </div>
@@ -214,23 +215,40 @@ footer a{color:var(--ink-2)}
   <div class="detail" id="detail" aria-live="polite"></div>
 </div></div>
 
-<section class="band" id="trace">
-  <div class="sec"><div class="wrap trace-grid">
-    <div>
-      <p class="eyebrow">Observability</p>
-      <h2>Inside a recorded run</h2>
-      <p class="lead">This Langfuse trace shows how long each stage took and what the model calls cost. The output records finding counts and run status.</p>
-      <dl class="trace-facts">
-        <div><dt>Elapsed</dt><dd>6.45 s</dd></div>
-        <div><dt>Model cost</dt><dd>$0.00168</dd></div>
-      </dl>
+<section class="band" id="trace" aria-labelledby="trace-heading">
+  <div class="sec"><div class="wrap">
+    <p class="eyebrow">Observability · Langfuse</p>
+    <h2 id="trace-heading">See where a run spends time and money</h2>
+    <p class="lead">This recorded trace follows one sample document from parsing through the model checks to its final report. The two close-ups come from the same run.</p>
+    <dl class="trace-facts">
+      <div><dt>End-to-end latency</dt><dd>6.45 s</dd></div>
+      <div><dt>LLM stage latency</dt><dd>6.04 s</dd></div>
+      <div><dt>Model cost</dt><dd>$0.00168</dd></div>
+    </dl>
+    <div class="trace-evidence">
+      <figure>
+        <figcaption>
+          <h3>Stage and model-call timings</h3>
+          <p>Parsing took 0.10 s. Expand the full screenshot to see individual calls under each check, with timings and cost.</p>
+        </figcaption>
+        <a class="trace-crop trace-crop-spans" href="images/langfuse_trace.png" aria-label="Open the full-size Langfuse screenshot to inspect the span tree">
+          <img src="images/langfuse_trace.png" width="1568" height="766" loading="lazy" alt="Langfuse span tree showing document parsing, the LLM stage, the defined-terms check and its model calls">
+        </a>
+      </figure>
+      <figure>
+        <figcaption>
+          <h3>Run status and finding counts</h3>
+          <p>The run finished with two findings reported and two dismissed. The output shows counts and cost for this run.</p>
+        </figcaption>
+        <a class="trace-crop trace-crop-output" href="images/langfuse_trace.png" aria-label="Open the full-size Langfuse screenshot to inspect the recorded output">
+          <img src="images/langfuse_trace.png" width="1568" height="766" loading="lazy" alt="Run output showing final status, two findings reported, two dismissed, none queued or blocked, and cost of 0.00168 US dollars">
+        </a>
+      </figure>
     </div>
-    <figure class="trace-image">
-      <a href="images/langfuse_trace.png" aria-label="Open the full-size Langfuse trace">
-        <img src="images/langfuse_trace.png" width="1568" height="766" loading="lazy" alt="Langfuse trace with timed parse and model stages, and output counts for reported, queued, dismissed and blocked findings">
-      </a>
-      <figcaption>Actual Langfuse trace <a href="images/langfuse_trace.png">View full size <span aria-hidden="true">↗</span></a></figcaption>
-    </figure>
+    <div class="trace-links">
+      <a class="btn primary" href="images/langfuse_trace.png">Open the full Langfuse screenshot <span aria-hidden="true">↗</span></a>
+      <a href="app/#metrics">See the demo’s run dashboard <span aria-hidden="true">→</span></a>
+    </div>
   </div></div>
 </section>
 

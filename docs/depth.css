@@ -101,8 +101,6 @@
 }
 .node[aria-pressed="true"] { background: #313568; border-color: #313568; }
 .detail .ex { background: var(--surface); }
-.trace-image { border-color: var(--surface-line); }
-.trace-image figcaption { background: var(--surface); }
 
 .lab-hero { box-shadow: 0 18px 32px -24px #17154dac; }
 .lab-hero .try-steps li span { background: #4e4e7e; color: #f2e9ff; }

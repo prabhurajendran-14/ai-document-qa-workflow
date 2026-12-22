@@ -231,6 +231,7 @@ td .open{font-size:13.5px}
 <link rel="stylesheet" href="review.css">
 <link rel="stylesheet" href="../visuals.css">
 <link rel="stylesheet" href="../depth.css">
+<link rel="stylesheet" href="../observability.css">
 </head>
 <body>
 <a class="skip-link" href="#main" id="skip">Skip to demo</a>
@@ -363,6 +364,11 @@ td .open{font-size:13.5px}
     <section class="view" id="view-metrics" aria-labelledby="h-metrics" hidden>
       <h1 id="h-metrics">Runs and metrics</h1>
       <p class="lede">Every check is logged with its findings, cost and time. Twelve recorded runs were here when you arrived; your own checks are added at the end.</p>
+      <a class="trace-callout" href="../#trace">
+        <span class="trace-crop trace-crop-spans" aria-hidden="true"><img src="../images/langfuse_trace.png" width="1568" height="766" loading="lazy" alt=""></span>
+        <span><strong>See a recorded Langfuse trace</strong><small>Inspect model calls, latency, cost and the finding counts behind one run.</small></span>
+        <span class="trace-arrow" aria-hidden="true">↗</span>
+      </a>
       <div class="mtiles" id="mtiles"></div>
       <div class="charts">
         <figure class="wide">
