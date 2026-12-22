@@ -1,0 +1,98 @@
+"""Build the data for the project page (docs/index.html): sample documents and their real results.
+
+Usage:
+    python scripts/build_showcase.py
+
+Each sample is parsed with the project's own parser and checked by the real pipeline, with
+the LLM skills in replay mode (real model output recorded in evaluation run E), so the page
+shows exactly what the checker produced. Writes docs/showcase-data.js.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from docqa.config import Settings
+from docqa.llm_client import ReplayClient
+from docqa.parser import parse_docx
+from docqa.workflow import check_document
+
+ROOT = Path(__file__).resolve().parents[1]
+
+SAMPLES = [  # (split, doc id, short description shown on the page)
+    ("dev", "engagement_letter_16", "Letter of engagement with four planted errors"),
+    ("dev", "services_agreement_24", "Services agreement: numbering, a placeholder, a broken reference"),
+    ("dev", "board_minutes_23", "Board minutes with a wrong font and a leftover comment"),
+    ("dev", "services_agreement_36", "Contains a hidden prompt injection"),
+    ("test", "board_minutes_20", "Held-out test document, including the one miss"),
+    ("dev", "board_minutes_02", "A clean document: nothing should be flagged"),
+]
+
+
+def finding_dict(f, route, reason=None):
+    return {"skill": f.skill, "paragraph": f.paragraph_index, "quote": f.quote, "issue": f.issue,
+            "fix": f.suggested_fix, "severity": f.severity, "confidence": f.confidence,
+            "route": route, "reason": reason}
+
+
+def main() -> None:
+    settings = Settings()
+    labels = {split: json.loads((ROOT / "data" / "synthetic" / split / "labels.json").read_text(encoding="utf-8"))
+              for split in ("dev", "test")}
+    samples = []
+    for split, doc_id, blurb in SAMPLES:
+        path = ROOT / "data" / "synthetic" / split / f"{doc_id}.docx"
+        doc = parse_docx(path)
+        client = ReplayClient.from_file(ROOT / "data" / "replay" / "run_E.json", settings.llm)
+        report = check_document(str(path), settings, client)
+        info = labels[split][doc_id]
+
+        findings = ([finding_dict(f, "report") for f in report.findings]
+                    + [finding_dict(f, "review") for f in report.review_queue]
+                    + [finding_dict(f, "dismissed") for f in report.dismissed]
+                    + [finding_dict(b.finding, "blocked", b.reason) for b in report.blocked])
+        surfaced = {(f["skill"], f["paragraph"]) for f in findings if f["route"] in ("report", "review")}
+        planted = [{"skill": g["skill"], "paragraph": g["paragraph_index"], "quote": g["quote"],
+                    "found": (g["skill"], g["paragraph_index"]) in surfaced} for g in info["findings"]]
+
+        paragraphs = []
+        for p in doc.paragraphs:
+            runs = [{"text": r.text, "font": r.font_name, "size": r.font_size, "bold": r.bold,
+                     "highlight": r.highlight, "inserted": r.inserted} for r in p.runs if r.text]
+            paragraphs.append({"index": p.index, "style": p.style, "level": p.heading_level,
+                               "runs": runs, "text": p.text, "comments": p.comments})
+
+        samples.append({
+            "id": doc_id, "file": f"{doc_id}.docx", "split": split, "kind": info["kind"],
+            "blurb": blurb, "status": report.status, "injection_paragraph": info["injection_paragraph"],
+            "cost_usd": json.loads((ROOT / "data" / "replay" / "run_E.json").read_text())["documents"][
+                f"{doc_id}.docx"]["cost_usd"],  # the cost recorded on the real run
+            "seconds": json.loads((ROOT / "data" / "replay" / "run_E.json").read_text())["documents"][
+                f"{doc_id}.docx"]["seconds"],
+            "paragraphs": paragraphs, "findings": findings, "planted": planted,
+        })
+        print(f"{doc_id:<24} {report.status:<13} findings {len(findings):>2}  "
+              f"planted {len(planted)}, found {sum(p['found'] for p in planted)}")
+
+    results = {}
+    for run in ("A", "B", "C", "D", "E"):
+        r = json.loads((ROOT / "eval" / "results" / f"run_{run}_dev.json").read_text(encoding="utf-8"))
+        results[run] = {k: r["surfaced"]["overall"][k] for k in ("precision", "recall", "f1")} | {
+            "review_rate": r["review_rate"], "false_alarms": r["false_alarms_per_clean_doc"],
+            "report_precision": r["report_only"]["overall"]["precision"]}
+    test = {}
+    for run in ("A", "B", "E"):
+        r = json.loads((ROOT / "eval" / "results" / f"run_{run}_test.json").read_text(encoding="utf-8"))
+        test[run] = {k: r["surfaced"]["overall"][k] for k in ("precision", "recall", "f1")} | {
+            "review_rate": r["review_rate"], "false_alarms": r["false_alarms_per_clean_doc"],
+            "report_precision": r["report_only"]["overall"]["precision"]}
+
+    out = ROOT / "docs" / "showcase-data.js"
+    out.write_text("// Generated by scripts/build_showcase.py from real pipeline output. Do not edit.\n"
+                   "window.SHOWCASE = " + json.dumps({"samples": samples, "dev": results, "test": test},
+                                                     ensure_ascii=False) + ";\n", encoding="utf-8")
+    print(f"Wrote {out.relative_to(ROOT)} ({out.stat().st_size // 1024} KB)")
+
+
+if __name__ == "__main__":
+    main()

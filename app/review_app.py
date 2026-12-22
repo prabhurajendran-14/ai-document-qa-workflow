@@ -16,9 +16,9 @@ import pandas as pd
 import streamlit as st
 
 from docqa import storage, tracing
-from docqa.config import load_settings
+from docqa.config import REPO_ROOT, load_settings
 from docqa.display import highlight
-from docqa.llm_client import LLMClient
+from docqa.llm_client import LLMClient, ReplayClient
 from docqa.run_logging import check_and_log
 
 st.set_page_config(page_title="AI Document QA Workflow", page_icon="📄", layout="wide")
@@ -38,7 +38,13 @@ start_tracing()
 SEVERITY_ICON = {"high": "🔴", "medium": "🟠", "low": "🟡"}
 
 
+REPLAY = settings.demo.replay_file
+
+
 def llm_client() -> LLMClient | None:
+    if REPLAY:  # demo mode: real recorded model output, no API calls
+        path = REPO_ROOT / REPLAY if not REPLAY.startswith("/") else REPLAY
+        return ReplayClient.from_file(path, settings.llm, settings.demo.replay_delay_seconds)
     try:
         return LLMClient.from_settings(settings.llm)
     except RuntimeError:
@@ -74,7 +80,10 @@ st.sidebar.caption(f"Model: {settings.llm.model}  \nPrompts: "
 if page == "Check a document":
     st.title("Check a document")
     client_available = llm_client() is not None
-    if not client_available:
+    if REPLAY:
+        st.info("Demo mode: the LLM skills replay real model output recorded for the sample "
+                "documents, so no API calls are made. Rules, guardrails and routing run live.")
+    elif not client_available:
         st.info("No API key found, so only the rule skills will run.")
     uploaded = st.file_uploader("Word document", type=["docx"])
     rules_only = st.checkbox("Rules only (no API cost)", value=not client_available,
@@ -94,13 +103,15 @@ if page == "Check a document":
             st.error(result["error"])
         else:
             st.subheader(result["document"])
+            status = result["status"].replace("_", " ")
+            st.markdown(f"**Status:** {'🟠' if status == 'needs review' else '🟢'} {status}")
             cols = st.columns(5)
-            cols[0].metric("Status", result["status"].replace("_", " "))
-            cols[1].metric("In report", len(result["report"]))
-            cols[2].metric("Waiting for review", len(result["pending_review"]))
-            cols[3].metric("Dismissed / blocked",
+            cols[0].metric("In report", len(result["report"]))
+            cols[1].metric("Waiting for review", len(result["pending_review"]))
+            cols[2].metric("Dismissed / blocked",
                            f"{len(result['dismissed'])} / {len(result['blocked'])}")
-            cols[4].metric("Cost · time", f"${result['cost_usd']:.4f} · {result['latency_seconds']:.1f}s")
+            cols[3].metric("Cost", f"${result['cost_usd']:.4f}")
+            cols[4].metric("Time", f"{result['latency_seconds']:.1f} s")
             if result.get("trace_url"):
                 st.markdown(f"[View this run's trace in Langfuse]({result['trace_url']})")
             if result["partial"]:

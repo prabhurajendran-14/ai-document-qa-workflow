@@ -59,6 +59,11 @@ class Storage(BaseModel):
         return REPO_ROOT / self.db_path
 
 
+class Demo(BaseModel):
+    replay_file: str | None = None      # recorded LLM findings to replay instead of calling the API
+    replay_delay_seconds: float | None = None  # pause per skill; None = each document's recorded time
+
+
 class Settings(BaseModel):
     house_style: HouseStyle = HouseStyle()
     llm: LLMSettings = LLMSettings()
@@ -66,6 +71,7 @@ class Settings(BaseModel):
     routing: Routing = Routing()
     storage: Storage = Storage()
     tracing: Tracing = Tracing()
+    demo: Demo = Demo()
     prompt_versions: dict[str, str] = {
         "defined_terms": "v3",
         "cross_references": "v3",
@@ -81,6 +87,9 @@ def load_settings(path: Path | None = None) -> Settings:
     # Environment variables override storage paths, e.g. to point tests or a demo at another database.
     settings.storage.db_path = os.environ.get("DOCQA_DB_PATH", settings.storage.db_path)
     settings.storage.log_dir = os.environ.get("DOCQA_LOG_DIR", settings.storage.log_dir)
+    settings.demo.replay_file = os.environ.get("DOCQA_REPLAY", settings.demo.replay_file)
+    if os.environ.get("DOCQA_REPLAY_DELAY"):
+        settings.demo.replay_delay_seconds = float(os.environ["DOCQA_REPLAY_DELAY"])
     return settings
 
 

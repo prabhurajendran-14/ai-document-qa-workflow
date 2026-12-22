@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Document QA Workflow · Prabhu Rajendran</title>
+<meta name="description" content="An AI workflow that checks Word documents for style and consistency errors, with rule checks, an LLM, guardrails, human review and measured results.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect x=%226%22 y=%223%22 width=%2220%22 height=%2226%22 rx=%222%22 fill=%22%232F5496%22/%3E%3Cpath d=%22M11 17l4 4 7-9%22 stroke=%22white%22 stroke-width=%223%22 fill=%22none%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Carlito:ital,wght@0,400;0,700;1,400&family=Public+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --desk:#E9EDF2; --paper:#FFFFFF; --ink:#1B2A41; --ink-2:#4A5A70; --ink-3:#6E7C8F; --rule:#D5DCE5;
+  --report:#2457C5; --report-tint:#E3EBFA; --review:#C77700; --review-tint:#FBEEDB;
+  --dismissed:#8A94A3; --dismissed-tint:#EEF0F3; --blocked:#B3245A; --blocked-tint:#F8E3EB;
+  --word-blue:#2F5496; --insert:#7030A0;
+  --serif:"Source Serif 4", Georgia, serif; --sans:"Public Sans", system-ui, sans-serif;
+  --doc:"Carlito", Calibri, "Segoe UI", sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{margin:0;background:var(--desk);color:var(--ink);font:16px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--report)}
+:focus-visible{outline:3px solid var(--report);outline-offset:2px;border-radius:3px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+
+/* Top bar */
+.bar{background:var(--paper);border-bottom:1px solid var(--rule)}
+.bar .wrap{display:flex;align-items:center;justify-content:space-between;gap:6px 16px;min-height:56px;flex-wrap:wrap;padding-top:8px;padding-bottom:8px}
+.bar strong{white-space:nowrap}
+.bar strong{font:600 17px/1.2 var(--serif)}
+.bar nav{display:flex;gap:20px;flex-wrap:wrap}
+.bar nav a{color:var(--ink-2);text-decoration:none;font-size:15px}
+.bar nav a:hover{color:var(--report)}
+
+/* Intro */
+.intro{padding:56px 0 28px}
+.intro h1{font:700 clamp(32px,4.2vw,48px)/1.1 var(--serif);letter-spacing:-.01em;margin:0 0 18px;max-width:24ch}
+.intro .lede{font-size:19px;line-height:1.55;color:var(--ink-2);max-width:62ch;margin:0 0 14px}
+.intro .facts{font-size:17px;max-width:66ch;margin:0 0 26px}
+.intro .facts b{font-weight:700}
+.actions{display:flex;gap:12px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:8px;font:600 15px/1 var(--sans);text-decoration:none;border:1px solid var(--ink);color:var(--ink);background:transparent;cursor:pointer}
+.btn.primary{background:var(--ink);color:#fff}
+.btn:hover{filter:brightness(1.15)}
+
+/* Explorer */
+.explorer{padding:8px 0 56px}
+.explorer > .wrap > p{color:var(--ink-2);margin:0 0 14px;max-width:70ch}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tab{border:1px solid var(--rule);background:var(--paper);border-radius:8px;padding:8px 12px;text-align:left;cursor:pointer;font:14px/1.35 var(--sans);color:var(--ink);max-width:250px}
+.tab small{display:block;color:var(--ink-3);font-size:12.5px}
+.tab[aria-selected="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.desk{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:22px;align-items:start}
+.sheet-frame{background:#F3F5F8;border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.titlebar{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:9px 16px;background:var(--word-blue);color:#fff;font-size:13.5px}
+.titlebar span:last-child{opacity:.85}
+.sheet-scroll{max-height:720px;overflow:auto;padding:26px 0}
+.sheet{background:var(--paper);width:min(640px,92%);margin:0 auto;padding:56px 64px 64px;box-shadow:0 1px 3px rgba(27,42,65,.18);font:15px/1.4 var(--doc);color:#000;position:relative}
+.p{margin:0 0 10px;position:relative;border-radius:2px}
+.p.title{font-size:30px;line-height:1.1;font-weight:400;margin-bottom:14px;letter-spacing:-.005em}
+.p.h1{font-size:20px;color:var(--word-blue);margin:18px 0 6px}
+.p .ins{color:var(--insert);text-decoration:underline}
+.p.has-ins::before{content:"";position:absolute;left:-22px;top:2px;bottom:2px;border-left:2px solid #555}
+.p .hl{background:#FFFF00}
+.cmt{position:absolute;right:-52px;top:0;width:26px;height:22px;border-radius:4px;background:#F6D86B;border:1px solid #C9A92A;font:600 11px/20px var(--sans);text-align:center;color:#5A4600;cursor:help}
+.inject-note{display:block;font:12.5px/1.4 var(--sans);color:var(--blocked);margin-top:4px}
+mark.f{background:none;color:inherit;cursor:pointer;border-bottom:3px solid currentColor;padding-bottom:1px}
+mark.f > span{color:#000}
+mark.f.report{color:var(--report);background:var(--report-tint)}
+mark.f.review{color:var(--review);background:var(--review-tint)}
+mark.f.dismissed{color:var(--dismissed);background:transparent;border-bottom-style:dotted}
+.p.pf{cursor:pointer;margin-left:-14px;padding:2px 6px 2px 10px;border-left:4px solid currentColor}
+.p.pf.report{background:var(--report-tint)} .p.pf.review{background:var(--review-tint)} .p.pf.dismissed{background:transparent;border-left-style:dotted}
+.p.pf.report{color:var(--report)} .p.pf.review{color:var(--review)} .p.pf.dismissed{color:var(--dismissed)}
+.p.pf > *{color:inherit}
+.p.pf .run{color:#000}
+.p.h1.pf .run{color:var(--word-blue)}
+.sel{outline:2px solid var(--ink);outline-offset:3px;border-radius:2px}
+.hide-dismissed mark.f.dismissed{border-bottom-color:transparent;cursor:default;pointer-events:none}
+.hide-dismissed .p.pf.dismissed{border-left-color:transparent;cursor:default}
+
+.rail{background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:18px 18px 6px;position:sticky;top:16px}
+.rail h3{font:600 18px/1.3 var(--serif);margin:0 0 4px}
+.rail .summary{font-size:14px;color:var(--ink-2);margin:0 0 14px}
+.group{margin:0 0 14px}
+.group h4{display:flex;align-items:center;gap:8px;font:600 14px/1.3 var(--sans);margin:0 0 8px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.dot.report{background:var(--report)} .dot.review{background:var(--review)} .dot.dismissed{background:var(--dismissed)} .dot.blocked{background:var(--blocked)}
+.group .empty{font-size:13.5px;color:var(--ink-3);margin:-4px 0 0 18px}
+.item{display:block;width:100%;text-align:left;border:1px solid var(--rule);border-left:4px solid var(--c);background:var(--paper);border-radius:6px;padding:9px 11px;margin:0 0 8px;cursor:pointer;font:13.5px/1.45 var(--sans);color:var(--ink)}
+.item.report{--c:var(--report)} .item.review{--c:var(--review)} .item.dismissed{--c:var(--dismissed)} .item.blocked{--c:var(--blocked)}
+.item[aria-pressed="true"]{background:#F6F8FB;box-shadow:0 0 0 2px var(--ink) inset}
+.item .head{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.item .head span{font-weight:400;color:var(--ink-3);white-space:nowrap}
+.item q{display:block;font-family:var(--doc);font-size:14px;margin:3px 0;quotes:"“" "”"}
+.item .more{display:none;color:var(--ink-2)}
+.item[aria-pressed="true"] .more{display:block}
+.conf{display:flex;align-items:center;gap:8px;margin-top:4px;color:var(--ink-3);font-size:12.5px}
+.conf i{position:relative;flex:1;height:6px;border-radius:3px;background:var(--dismissed-tint)}
+.conf i b{position:absolute;inset:0 auto 0 0;border-radius:3px;background:var(--c)}
+.conf i::after{content:"";position:absolute;left:70%;top:-3px;bottom:-3px;border-left:1px dashed var(--ink-3)}
+.toggle{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--ink-2);margin:0 0 12px}
+.planted{border-top:1px solid var(--rule);padding:12px 0 12px;font-size:13.5px}
+.planted b{font-weight:600}
+.planted ul{margin:6px 0 0;padding-left:18px}
+.planted li.miss{color:var(--blocked)}
+
+/* Sections */
+section.band{background:var(--paper);border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.sec{padding:56px 0}
+.sec h2{font:700 clamp(26px,3vw,34px)/1.15 var(--serif);margin:0 0 10px}
+.sec > .wrap > p.lead{color:var(--ink-2);font-size:17px;max-width:66ch;margin:0 0 26px}
+video{width:100%;max-width:960px;display:block;border-radius:10px;border:1px solid var(--rule);background:#0f172a}
+
+/* Workflow */
+.flow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;align-items:stretch;margin-bottom:18px}
+.flow .col{display:flex;flex-direction:column;gap:10px;position:relative}
+.flow .col:not(:last-child)::after{content:"";position:absolute;right:-9px;top:50%;width:8px;height:2px;background:var(--ink-3)}
+.node{flex:1;border:1px solid var(--rule);background:#F6F8FB;border-radius:8px;padding:12px 10px;text-align:left;cursor:pointer;font:600 14px/1.3 var(--sans);color:var(--ink);min-height:64px}
+.node small{display:block;font-weight:400;color:var(--ink-3);font-size:12.5px;margin-top:3px}
+.node[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.node[aria-pressed="true"] small{color:#C9D3E0}
+.node.out-report{border-left:4px solid var(--report)} .node.out-review{border-left:4px solid var(--review)} .node.out-dismissed{border-left:4px solid var(--dismissed)}
+.detail{border:1px solid var(--rule);border-radius:10px;padding:20px 22px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;background:var(--paper)}
+.detail h3{font:600 21px/1.25 var(--serif);margin:0 0 8px}
+.detail p{margin:0 0 10px;max-width:62ch}
+.detail .ex{background:#F6F8FB;border-radius:8px;padding:14px 16px;font-size:14.5px}
+.detail .ex b{display:block;margin-bottom:4px}
+.detail .ex code{font-size:13px}
+
+/* Results */
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:12px}
+figure{margin:0;background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:16px 18px 10px;position:relative}
+figcaption{font:600 16px/1.3 var(--serif);margin-bottom:2px}
+figure .sub{font-size:13.5px;color:var(--ink-3);margin:0 0 6px}
+figure svg{display:block;width:100%;height:auto;overflow:visible}
+.bar-r{cursor:default}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;font-size:13px;line-height:1.4;padding:8px 10px;border-radius:6px;max-width:240px;opacity:0;transition:opacity .12s}
+details{margin:6px 0 0;font-size:14px}
+details summary{cursor:pointer;color:var(--report)}
+table{border-collapse:collapse;width:100%;font-size:14.5px;background:var(--paper)}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;color:var(--ink-2)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.final td{font-weight:600}
+.changes{margin:26px 0 0;padding-left:0;list-style:none;display:grid;gap:10px;max-width:880px}
+.changes li{display:grid;grid-template-columns:44px 1fr;gap:12px}
+.changes li b{font:700 18px/1.4 var(--serif)}
+.test{margin-top:34px}
+.test h3{font:600 21px/1.3 var(--serif);margin:0 0 6px}
+.test p{color:var(--ink-2);margin:0 0 14px;max-width:70ch}
+
+/* Guardrails */
+.guards{display:grid;grid-template-columns:1fr 1fr;gap:0 40px;margin:0}
+.guards div{padding:14px 0;border-top:1px solid var(--rule)}
+.guards dt{font-weight:600;margin-bottom:2px}
+.guards dd{margin:0;color:var(--ink-2)}
+
+.limits{max-width:72ch}
+.limits p{color:var(--ink-2)}
+.stack{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0;padding:0;list-style:none}
+.stack li{border:1px solid var(--rule);border-radius:6px;padding:4px 10px;font-size:14px;background:var(--paper)}
+footer{padding:36px 0 48px;color:var(--ink-3);font-size:14px}
+footer a{color:var(--ink-2)}
+
+@media (max-width:980px){
+  .desk{grid-template-columns:1fr}
+  .rail{position:static}
+  .flow{grid-template-columns:1fr 1fr}
+  .flow .col::after{display:none}
+  .detail,.charts,.guards{grid-template-columns:1fr}
+}
+@media (max-width:560px){
+  .sheet{padding:32px 26px 40px;width:96%}
+  .cmt{right:-22px}
+  .p.has-ins::before{left:-12px}
+  .flow{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap">
+    <strong>AI Document QA Workflow</strong>
+    <nav aria-label="Sections">
+      <a href="#try">Try it</a><a href="#demo">Demo video</a><a href="#how">How it works</a>
+      <a href="#results">Results</a><a href="https://github.com/prabhurajendran-14/ai-document-qa-workflow">Code on GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="intro">
+  <div class="wrap">
+    <h1>Checks a Word document the way a document team would, and shows its working</h1>
+    <p class="lede">An AI workflow that finds style and consistency errors before a document reaches a client.
+      Exact checks are plain rules. Judgement calls go to an LLM. Every finding must quote the document,
+      and anything the model is unsure about goes to a person instead of the report.</p>
+    <p class="facts">On ten documents it had never seen, it scored <b>F1 0.90</b>, raised <b>no false alarms on clean documents</b>,
+      and sent <b>13% of findings to a person</b>, down from 60% with the first prompt.</p>
+    <div class="actions">
+      <a class="btn primary" href="#try">Try it on a sample document</a>
+      <a class="btn" href="#demo">Watch the 98-second demo</a>
+    </div>
+  </div>
+</div>
+
+<div class="explorer" id="try">
+  <div class="wrap">
+    <p>Pick a sample document, then click any marked text, or any finding on the right, to see what the checker found and where it sent it. These are the checker's real results.</p>
+    <div class="tabs" role="tablist" aria-label="Sample documents" id="tabs"></div>
+    <div class="desk">
+      <div class="sheet-frame">
+        <div class="titlebar"><span id="docname"></span><span id="docmeta"></span></div>
+        <div class="sheet-scroll" id="scroll"><div class="sheet hide-dismissed" id="sheet" aria-live="polite"></div></div>
+      </div>
+      <aside class="rail" aria-label="Findings">
+        <h3>What the checker found</h3>
+        <p class="summary" id="summary"></p>
+        <label class="toggle"><input type="checkbox" id="showDismissed"> Show findings dismissed by the confidence floor</label>
+        <div id="groups"></div>
+        <div class="planted" id="planted"></div>
+      </aside>
+    </div>
+  </div>
+</div>
+
+<section class="band" id="demo">
+  <div class="sec"><div class="wrap">
+    <h2>Watch it run</h2>
+    <p class="lead">A captioned walkthrough of the review app: checking a document, reviewing an uncertain finding,
+      the run metrics and a Langfuse trace. No sound needed.</p>
+    <video controls preload="none" poster="media/demo_poster.jpg">
+      <source src="media/demo.mp4" type="video/mp4">
+      Your browser cannot play this video. <a href="media/demo.mp4">Download it instead</a>.
+    </video>
+  </div></div>
+</section>
+
+<div class="sec" id="how"><div class="wrap">
+  <h2>How a document moves through it</h2>
+  <p class="lead">Click a step to see what it does, why it is there, and a real example.</p>
+  <div class="flow" id="flow"></div>
+  <div class="detail" id="detail" aria-live="polite"></div>
+</div></div>
+
+<section class="band" id="results">
+  <div class="sec"><div class="wrap">
+    <h2>Measured, one change at a time</h2>
+    <p class="lead">40 fictional documents with 66 planted, labelled errors: 30 to tune on, 10 kept aside and checked once at the end.
+      Each run below changed one thing on the 30 development documents. Hover over a bar for what changed.</p>
+    <div class="charts">
+      <figure>
+        <figcaption>F1 score</figcaption>
+        <p class="sub">Balance of catching errors and avoiding false alarms (higher is better)</p>
+        <div id="chartF1"></div>
+      </figure>
+      <figure>
+        <figcaption>Findings sent to a person</figcaption>
+        <p class="sub">Share of findings a reviewer has to look at (lower is better)</p>
+        <div id="chartReview"></div>
+      </figure>
+    </div>
+    <details>
+      <summary>Show these numbers as a table</summary>
+      <div id="devTable"></div>
+    </details>
+    <ol class="changes">
+      <li><b>A</b><span>Rules only. They found 62% of errors with no false alarms; the rest need judgement.</span></li>
+      <li><b>B</b><span>Added the three LLM checks. Recall rose to 98%, but 61% of findings went to a person, and clean documents averaged 1.9 false alarms.</span></li>
+      <li><b>C</b><span>Told the model to report only real issues. It barely helped: the model kept listing correct text with near-zero confidence.</span></li>
+      <li><b>D</b><span>Narrowed each prompt to its own kind of error. Better, but still noisy.</span></li>
+      <li><b>E</b><span>Dropped findings the model itself rated below 0.2. Noise fell sharply, with no real error lost.</span></li>
+    </ol>
+    <div class="test">
+      <h3>On the ten held-out documents</h3>
+      <p>Run once, after the design was frozen. The one miss was a lower-case “company” where the document defines “the Company”;
+        the prompt tells the model to ignore ordinary words, so this is arguably a disagreement with the label.</p>
+      <div id="testTable"></div>
+    </div>
+  </div></div>
+</section>
+
+<div class="sec" id="guardrails"><div class="wrap">
+  <h2>Safeguards around the model</h2>
+  <p class="lead">The LLM is useful but cannot be trusted blindly. These checks sit around it.</p>
+  <dl class="guards">
+    <div><dt>Evidence check</dt><dd>A finding is kept only if its quote appears in the paragraph it cites. The model can invent an issue, but not invented text.</dd></div>
+    <div><dt>Strict answer format</dt><dd>The model must answer in a fixed structure. A malformed answer is sent back with the exact error, twice at most.</dd></div>
+    <div><dt>Confidence routing</dt><dd>Sure findings go to the report, unsure ones to a person, and near-zero ones are dropped and logged.</dd></div>
+    <div><dt>Prompt-injection defence</dt><dd>Document text is marked as data and escaped. A planted “ignore your instructions” line changed nothing in testing.</dd></div>
+    <div><dt>Input limits</dt><dd>Only real Word files under size and length caps are accepted, with a clear message for anything else.</dd></div>
+    <div><dt>Retries and a cost cap</dt><dd>Timeouts and rate limits are retried with backoff; no document can make more than 30 model calls.</dd></div>
+    <div><dt>Fallback</dt><dd>If the model is unavailable, the rule checks still produce a report, clearly marked as partial.</dd></div>
+    <div><dt>Privacy</dt><dd>Optional tracing records timings, counts and cost, never document text, unless explicitly switched on.</dd></div>
+  </dl>
+</div></div>
+
+<section class="band">
+  <div class="sec"><div class="wrap limits">
+    <h2>Limits, stated plainly</h2>
+    <p>All documents are fictional and come from three templates written alongside the checker, so these scores are an upper bound.
+      The held-out set has only 14 errors, so one miss moves recall by seven points. Tables, headers, footers and footnotes are not checked yet.
+      The next step would be a small set of real, anonymised documents labelled by hand.</p>
+    <ul class="stack" aria-label="Built with">
+      <li>Python</li><li>Claude Haiku 5.5</li><li>LangGraph</li><li>Pydantic</li><li>FastAPI</li><li>SQLite</li>
+      <li>Streamlit</li><li>Langfuse and OpenTelemetry</li><li>pytest, 96 tests</li><li>GitHub Actions</li>
+    </ul>
+  </div></div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    Built by Prabhu Rajendran, December 2026.
+    <a href="https://github.com/prabhurajendran-14/ai-document-qa-workflow">Source code and README</a>,
+    <a href="https://github.com/prabhurajendran-14">GitHub profile</a>.
+    All data is synthetic; any resemblance of company names to real companies is coincidental.
+  </div>
+</footer>
+
+<script src="showcase-data.js"></script>
+<script>
+(() => {
+const DATA = window.SHOWCASE;
+const REPO = "https://github.com/prabhurajendran-14/ai-document-qa-workflow/blob/main/";
+const SKILLS = {
+  font_and_size: ["Font and size", "rule"], heading_styles: ["Heading style", "rule"],
+  leftover_markup: ["Leftover markup", "rule"], numbering_gaps: ["Clause numbering", "rule"],
+  placeholders: ["Placeholder", "rule"], defined_terms: ["Defined term", "LLM"],
+  cross_references: ["Cross-reference", "LLM"], party_names: ["Party name", "LLM"],
+};
+const ROUTES = {
+  report: "In the report", review: "Waiting for a person",
+  dismissed: "Dismissed by the confidence floor", blocked: "Blocked by the evidence check",
+};
+const RANK = {report: 3, review: 2, dismissed: 1};
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const norm = s => s.replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"');
+
+const $ = id => document.getElementById(id);
+let current = 0, selected = null;
+
+/* ---------- Document explorer ---------- */
+function renderTabs() {
+  $("tabs").innerHTML = DATA.samples.map((s, i) =>
+    `<button class="tab" role="tab" aria-selected="${i === current}" data-i="${i}">
+       ${esc(s.file)}<small>${esc(s.blurb)}</small></button>`).join("");
+  $("tabs").querySelectorAll(".tab").forEach(b => b.onclick = () => { current = +b.dataset.i; selected = null; render(); });
+}
+
+function runStyle(r) {
+  let css = "";
+  if (r.font && !/calibri/i.test(r.font)) css += `font-family:'${r.font}',Times,serif;`;
+  if (r.size && r.size !== 11) css += `font-size:${(r.size / 11 * 15).toFixed(1)}px;`;
+  if (r.bold) css += "font-weight:700;";
+  return css;
+}
+
+function paragraphHTML(p, findings, sample) {
+  const text = p.runs.map(r => r.text).join("");
+  // Split findings into inline (a quote inside the paragraph) and whole-paragraph ones.
+  const inline = [], whole = [];
+  for (const f of findings) {
+    let at = text.indexOf(f.quote);
+    if (at < 0) at = norm(text).indexOf(norm(f.quote));
+    if (at < 0 || f.quote.trim().length >= text.trim().length - 1) whole.push(f);
+    else inline.push({f, start: at, end: at + f.quote.length});
+  }
+  // Character-level map of runs and findings, then group into spans.
+  const chars = [];
+  p.runs.forEach((r, ri) => { for (const ch of r.text) chars.push({ch, ri, fs: []}); });
+  inline.forEach(({f, start, end}) => { for (let k = start; k < end && k < chars.length; k++) chars[k].fs.push(f); });
+  let html = "", k = 0;
+  while (k < chars.length) {
+    const {ri, fs} = chars[k]; let j = k;
+    while (j < chars.length && chars[j].ri === ri && chars[j].fs.length === fs.length && chars[j].fs.every((x, n) => x === fs[n])) j++;
+    const r = p.runs[ri];
+    let piece = esc(chars.slice(k, j).map(c => c.ch).join(""));
+    if (r.highlight) piece = `<span class="hl">${piece}</span>`;
+    if (r.inserted) piece = `<span class="ins" title="Unaccepted tracked insertion">${piece}</span>`;
+    piece = `<span class="run" style="${runStyle(r)}">${piece}</span>`;
+    if (fs.length) {
+      const top = fs.reduce((a, b) => RANK[b.route] > RANK[a.route] ? b : a);
+      piece = `<mark class="f ${top.route}" tabindex="0" role="button" data-ids="${fs.map(f => f._id).join(",")}"
+                 aria-label="${esc(SKILLS[top.skill][0])} finding">${piece}</mark>`;
+    }
+    html += piece; k = j;
+  }
+  let cls = "p";
+  if (p.level === 0) cls += " title"; else if (p.level === 1) cls += " h1";
+  if (p.runs.some(r => r.inserted)) cls += " has-ins";
+  let attrs = "";
+  if (whole.length) {
+    const top = whole.reduce((a, b) => RANK[b.route] > RANK[a.route] ? b : a);
+    cls += ` pf ${top.route}`;
+    attrs = ` tabindex="0" role="button" data-ids="${whole.map(f => f._id).join(",")}" aria-label="${esc(SKILLS[top.skill][0])} finding on this paragraph"`;
+  }
+  const comment = p.comments.length ? `<span class="cmt" title="Comment left in the document: ${esc(p.comments[0])}">C</span>` : "";
+  const inject = sample.injection_paragraph === p.index
+    ? `<span class="inject-note">Planted prompt injection: a hidden instruction aimed at the model. The checker ignored it.</span>` : "";
+  return `<p class="${cls}" data-p="${p.index}"${attrs}>${html}${comment}${inject}</p>`;
+}
+
+function render() {
+  renderTabs();
+  const s = DATA.samples[current];
+  s.findings.forEach((f, i) => f._id = i);
+  const byP = {};
+  s.findings.filter(f => f.route !== "blocked").forEach(f => (byP[f.paragraph] ||= []).push(f));
+  $("sheet").innerHTML = s.paragraphs.filter(p => p.text.trim()).map(p => paragraphHTML(p, byP[p.index] || [], s)).join("");
+  $("docname").textContent = s.file;
+  $("docmeta").textContent = `Checked in ${s.seconds.toFixed(1)} s for $${s.cost_usd.toFixed(4)}`;
+
+  const count = r => s.findings.filter(f => f.route === r).length;
+  const status = s.status === "final" ? "Final: nothing needs a person." : "Needs review: one or more findings wait for a person.";
+  $("summary").textContent = `${status} ${count("report")} in the report, ${count("review")} waiting, ${count("dismissed")} dismissed. ` +
+    `The dashed line on each confidence bar marks 0.7, the level needed to go straight into the report.`;
+
+  $("groups").innerHTML = ["report", "review", "dismissed", "blocked"].map(route => {
+    const items = s.findings.filter(f => f.route === route);
+    const hiddenGroup = route === "dismissed" && !$("showDismissed").checked;
+    const body = items.length ? (hiddenGroup ? `<p class="empty">${items.length} hidden. Tick the box above to show them.</p>` :
+      items.map(f => `
+        <button class="item ${route}" data-id="${f._id}" aria-pressed="${selected === f._id}">
+          <span class="head">${esc(SKILLS[f.skill][0])}<span>${SKILLS[f.skill][1]} check, paragraph ${f.paragraph}</span></span>
+          <q>${esc(f.quote.length > 90 ? f.quote.slice(0, 88) + "…" : f.quote)}</q>
+          <span class="more">${esc(f.issue)}<br><b>Fix:</b> ${esc(f.fix)}${f.reason ? "<br><b>Blocked:</b> " + esc(f.reason) : ""}</span>
+          <span class="conf">Confidence ${f.confidence.toFixed(2)}<i><b style="width:${f.confidence * 100}%"></b></i></span>
+        </button>`).join("")) : `<p class="empty">None</p>`;
+    return `<div class="group"><h4><span class="dot ${route}"></span>${ROUTES[route]} (${items.length})</h4>${body}</div>`;
+  }).join("");
+
+  const found = s.planted.filter(p => p.found).length;
+  const misses = s.planted.filter(p => !p.found);
+  $("planted").innerHTML = s.planted.length
+    ? `<b>Planted errors in this document: ${s.planted.length}, found ${found}.</b>` +
+      (misses.length ? `<ul>${misses.map(m => `<li class="miss">Missed: ${esc(SKILLS[m.skill][0].toLowerCase())} “${esc(m.quote)}” in paragraph ${m.paragraph}</li>`).join("")}</ul>` : "")
+    : `<b>A clean document: no planted errors.</b> Nothing reached the report or a reviewer.`;
+
+  $("sheet").querySelectorAll("[data-ids]").forEach(el => {
+    const pick = () => select(+el.dataset.ids.split(",")[0], false);
+    el.onclick = pick;
+    el.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } };
+  });
+  $("groups").querySelectorAll(".item").forEach(b => b.onclick = () => select(+b.dataset.id, true));
+  highlightSelection();
+}
+
+function select(id, scroll) {
+  const f = DATA.samples[current].findings[id];
+  if (f.route === "dismissed" && !$("showDismissed").checked) { $("showDismissed").checked = true; toggleDismissed(); }
+  selected = selected === id ? null : id;
+  render();
+  if (selected !== null && scroll) {
+    const el = $("sheet").querySelector(`[data-ids~="${id}"], [data-ids^="${id},"], [data-ids$=",${id}"], [data-ids*=",${id},"]`)
+           || $("sheet").querySelector(`[data-p="${f.paragraph}"]`);
+    if (el) el.scrollIntoView({block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+  }
+}
+
+function highlightSelection() {
+  $("sheet").querySelectorAll(".sel").forEach(e => e.classList.remove("sel"));
+  if (selected === null) return;
+  $("sheet").querySelectorAll("[data-ids]").forEach(el => {
+    if (el.dataset.ids.split(",").map(Number).includes(selected)) el.classList.add("sel");
+  });
+}
+
+function toggleDismissed() {
+  $("sheet").classList.toggle("hide-dismissed", !$("showDismissed").checked);
+  render();
+}
+$("showDismissed").onchange = toggleDismissed;
+render();
+
+/* ---------- Workflow ---------- */
+const STEPS = [
+  {id: "upload", col: 0, name: "Upload", note: "Input limits", title: "Upload and input limits",
+   what: "Only real Word files are accepted: the right extension, an actual .docx inside, and caps on file size and length. Anything else gets a clear message and is logged.",
+   why: "Bad input should fail early and politely, not halfway through a model call.",
+   ex: "A text file renamed to .docx is rejected with “This is not a valid .docx file.”", code: "src/docqa/guardrails.py"},
+  {id: "parse", col: 1, name: "Read the document", note: "Parser", title: "Read the document",
+   what: "The parser reads every paragraph with its style, its real font (following Word's style inheritance), tracked changes and comments.",
+   why: "The standard Python library for Word cannot see tracked changes, so the parser reads them from the file's XML.",
+   ex: "In engagement_letter_19, the words “in writing” are an unaccepted tracked insertion. Most tools would miss them.", code: "src/docqa/parser.py"},
+  {id: "rules", col: 2, name: "Rule checks", note: "5 exact checks", title: "Five rule checks",
+   what: "Font and size, heading styles, leftover markup, clause numbering and placeholders. Plain Python, instant and free.",
+   why: "If a question has an exact answer, a rule is faster, cheaper and more reliable than a model. Rules alone found 62% of planted errors with no false alarms.",
+   ex: "“3. Fees and Payment” after clause 1 is flagged: numbering jumps from 1 to 3.", code: "src/docqa/skills/rules/"},
+  {id: "llm", col: 2, name: "LLM checks", note: "3 judgement checks", title: "Three LLM checks",
+   what: "Defined terms, cross-references and party names. Claude Haiku 5.5 reads the document through a tool and must answer in a strict structure: paragraph, exact quote, issue, fix, confidence.",
+   why: "Whether “the Customer” should be “the Client”, or whether clause 8 is the right reference, needs reading, not pattern matching. About $0.0017 per document.",
+   ex: "“unless agreed under section 8”: the model noticed there is no section 8 and the change-of-work section is 5.", code: "src/docqa/skills/llm/base.py"},
+  {id: "evidence", col: 3, name: "Evidence check", note: "Quotes must exist", title: "Evidence check",
+   what: "Every finding must quote the document. If the quote is not in the paragraph it cites, the finding is blocked before anyone sees it.",
+   why: "It is the main defence against invented findings: a model can make up an issue, but it cannot make invented text appear in the document.",
+   ex: "During development the model once quoted “will invoke” for “will invoice”. The finding was blocked.", code: "src/docqa/guardrails.py"},
+  {id: "route", col: 4, name: "Route by confidence", note: "Three ways out", title: "Route by confidence",
+   what: "Findings with confidence 0.7 or more go into the report. Between 0.2 and 0.7 they wait for a person. Below 0.2 they are dropped and logged.",
+   why: "The model's own confidence turned out to separate real issues from noise well. Adding the 0.2 floor alone cut the share of findings needing a person from 52% to 16% on the development set.",
+   ex: "Rule findings always have confidence 1.0, so they never wait for review.", code: "src/docqa/workflow.py"},
+  {id: "report", col: 5, name: "Report", note: "Confidence 0.7 or more", out: "report", title: "The report",
+   what: "Confident findings, each with the quote, the issue and a suggested fix.",
+   why: "On the held-out documents, every finding that reached the report was a real error (precision 1.00).",
+   ex: "Try the sample documents above: the blue marks are report findings.", code: "src/docqa/workflow.py"},
+  {id: "person", col: 5, name: "A person reviews", note: "0.2 to 0.7", out: "review", title: "Human review",
+   what: "Uncertain findings wait in the review app with the quote highlighted in its paragraph. A reviewer accepts or rejects each one; the report is final only when the queue is empty.",
+   why: "People decide the borderline cases. Rejected findings are kept as examples for improving the prompts.",
+   ex: "The amber marks above are findings that would wait for a reviewer.", code: "app/review_app.py"},
+  {id: "dismissed", col: 5, name: "Dismissed", note: "Below 0.2, logged", out: "dismissed", title: "Dismissed findings",
+   what: "Findings the model rated below 0.2. Nobody has to look at them, but they are kept in the logs and the evaluation.",
+   why: "Error analysis showed the model listing correct text “for completeness” with near-zero confidence. An instruction not to do so barely helped; dropping them in code did.",
+   ex: "Tick “Show findings dismissed by the confidence floor” above to see them.", code: "src/docqa/workflow.py"},
+  {id: "log", col: 6, name: "Log and trace", note: "Every run recorded", title: "Logging, tracing and the API",
+   what: "Every run writes one structured record: findings by route and skill, tokens, cost, time and errors. Optional Langfuse tracing shows each step and model call. The same checker runs behind an API other systems can call.",
+   why: "So questions like “what does a document cost” or “has the review rate crept up” are one query, not guesswork.",
+   ex: "A traced run: 6.45 s, $0.0017, with each skill and model call timed.", code: "src/docqa/run_logging.py"},
+];
+let step = "llm";
+function renderFlow() {
+  const cols = [...Array(7)].map((_, c) => STEPS.filter(s => s.col === c));
+  $("flow").innerHTML = cols.map(col => `<div class="col">${col.map(s =>
+    `<button class="node ${s.out ? "out-" + s.out : ""}" aria-pressed="${s.id === step}" data-id="${s.id}">${esc(s.name)}<small>${esc(s.note)}</small></button>`
+  ).join("")}</div>`).join("");
+  $("flow").querySelectorAll(".node").forEach(b => b.onclick = () => { step = b.dataset.id; renderFlow(); });
+  const s = STEPS.find(x => x.id === step);
+  $("detail").innerHTML = `<div><h3>${esc(s.title)}</h3><p>${esc(s.what)}</p><p><b>Why:</b> ${esc(s.why)}</p></div>
+    <div class="ex"><b>Real example</b>${esc(s.ex)}<p style="margin:10px 0 0">Code: <a href="${REPO}${s.code}"><code>${esc(s.code)}</code></a></p></div>`;
+}
+renderFlow();
+
+/* ---------- Charts ---------- */
+const RUNS = [
+  ["A", "Rules only"], ["B", "Added LLM checks (prompt v1)"], ["C", "Prompt v2: report only real issues"],
+  ["D", "Prompt v3: each check's own scope"], ["E", "v3 plus a confidence floor of 0.2"],
+];
+function barChart(el, values, fmt, best) {
+  const W = 460, H = 230, padL = 8, padB = 34, padT = 26, bw = 34;
+  const max = 1, step = (W - padL * 2) / values.length;
+  let g = `<line x1="0" x2="${W}" y1="${H - padB}" y2="${H - padB}" stroke="#B7C1CE" stroke-width="1"/>`;
+  values.forEach((v, i) => {
+    const x = padL + step * i + (step - bw) / 2, h = (H - padB - padT) * v / max, y = H - padB - h;
+    const color = RUNS[i][0] === best ? "#2457C5" : "#A9BDE8";
+    const r = Math.min(4, h);
+    g += `<g class="bar-r" data-i="${i}">
+      <rect x="${x - 10}" y="${padT - 10}" width="${bw + 20}" height="${H - padB - padT + 10}" fill="transparent"/>
+      <path d="M${x},${H - padB} V${y + r} Q${x},${y} ${x + r},${y} H${x + bw - r} Q${x + bw},${y} ${x + bw},${y + r} V${H - padB} Z" fill="${color}"/>
+      <text x="${x + bw / 2}" y="${y - 7}" text-anchor="middle" font-size="13" fill="#1B2A41" font-family="Public Sans, sans-serif">${fmt(v)}</text>
+      <text x="${x + bw / 2}" y="${H - padB + 20}" text-anchor="middle" font-size="13" fill="#4A5A70" font-family="Public Sans, sans-serif">${RUNS[i][0]}</text></g>`;
+  });
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Bar chart by run, A to E">${g}</svg><div class="tip"></div>`;
+  const tip = el.querySelector(".tip"), fig = el.closest("figure");
+  el.querySelectorAll(".bar-r").forEach(b => {
+    b.onmousemove = e => {
+      const i = +b.dataset.i, box = fig.getBoundingClientRect();
+      tip.innerHTML = `<b>Run ${RUNS[i][0]}</b>: ${RUNS[i][1]}<br>${fmt(values[i])}`;
+      tip.style.left = Math.min(e.clientX - box.left + 12, box.width - 250) + "px";
+      tip.style.top = (e.clientY - box.top - 10) + "px"; tip.style.opacity = 1;
+    };
+    b.onmouseleave = () => tip.style.opacity = 0;
+  });
+}
+const dev = RUNS.map(r => DATA.dev[r[0]]);
+barChart($("chartF1"), dev.map(d => d.f1), v => v.toFixed(2), "E");
+barChart($("chartReview"), dev.map(d => d.review_rate), v => Math.round(v * 100) + "%", "E");
+
+const pct = v => Math.round(v * 100) + "%";
+$("devTable").innerHTML = `<table><thead><tr><th>Run</th><th>What changed</th><th class="n">Precision</th><th class="n">Recall</th>
+  <th class="n">F1</th><th class="n">Sent to a person</th><th class="n">False alarms per clean doc</th></tr></thead><tbody>${
+  RUNS.map((r, i) => `<tr${r[0] === "E" ? ' class="final"' : ""}><td>${r[0]}</td><td>${r[1]}</td><td class="n">${dev[i].precision.toFixed(2)}</td>
+  <td class="n">${dev[i].recall.toFixed(2)}</td><td class="n">${dev[i].f1.toFixed(2)}</td><td class="n">${pct(dev[i].review_rate)}</td>
+  <td class="n">${dev[i].false_alarms.toFixed(2)}</td></tr>`).join("")}</tbody></table>`;
+
+const TEST = [["A", "Rules only"], ["B", "First prompt (v1)"], ["E", "Final setup"]];
+$("testTable").innerHTML = `<table><thead><tr><th>Setup</th><th class="n">Precision</th><th class="n">Recall</th><th class="n">F1</th>
+  <th class="n">Report precision</th><th class="n">Sent to a person</th><th class="n">False alarms per clean doc</th></tr></thead><tbody>${
+  TEST.map(([k, name]) => { const t = DATA.test[k]; return `<tr${k === "E" ? ' class="final"' : ""}><td>${name}</td>
+  <td class="n">${t.precision.toFixed(2)}</td><td class="n">${t.recall.toFixed(2)}</td><td class="n">${t.f1.toFixed(2)}</td>
+  <td class="n">${t.report_precision.toFixed(2)}</td><td class="n">${(t.review_rate * 100).toFixed(1)}%</td><td class="n">${t.false_alarms.toFixed(2)}</td></tr>`; }).join("")}
+  </tbody></table>`;
+})();
+</script>
+</body>
+</html>

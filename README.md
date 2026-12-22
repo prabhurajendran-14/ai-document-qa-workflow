@@ -12,6 +12,10 @@ uncertain findings go to a person instead of the report.
 measured prompt and guardrail changes cut the share of findings needing human review from 60%
 to 13%.** Cost is about $0.0017 and 5–7 seconds per document.
 
+**[Explore it in your browser](https://prabhurajendran-14.github.io/ai-document-qa-workflow/)**, with
+no install: click through real results on sample documents, watch a 98-second captioned demo of
+the review app, and step through the workflow and the evaluation.
+
 ## The problem
 
 Before a document goes to a client, someone checks it by hand: the house font, real heading
@@ -156,7 +160,9 @@ pip install -e .
 cp .env.example .env            # then add ANTHROPIC_API_KEY=... (optional)
 ```
 
-Without an API key everything still runs as a rules-only checker.
+Without an API key everything still runs as a rules-only checker. To see the full workflow
+for free, set `DOCQA_REPLAY=data/replay/run_E.json`: the LLM skills then return the findings
+recorded on the real run E for any of the 40 synthetic documents, with no API calls.
 
 To turn on tracing, create a free [Langfuse Cloud](https://cloud.langfuse.com) project, then
 add its keys to `.env` (`LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL`).
@@ -184,7 +190,7 @@ The API: `POST /check` (upload), `GET /runs`, `GET /runs/{id}`, `GET /review-que
   dev set; the test set was used once.
 - **Tests never call the API.** The LLM client talks to a small backend interface; tests use
   a fake that replays scripted responses, including failures. CI needs no secrets and costs
-  nothing. 94 tests run on Python 3.11 and 3.13, including tracing tests that capture
+  nothing. 96 tests run on Python 3.11 and 3.13, including tracing tests that capture
   real Langfuse spans in memory.
 - **Plain functions first, then the graph.** The steps in `pipeline.py` are ordinary,
   separately tested functions; `workflow.py` wires them into LangGraph for the bad-input
@@ -209,9 +215,10 @@ src/docqa/
   api.py               FastAPI service
 app/review_app.py      Streamlit: check, review queue, metrics
 prompts/               v1, v2 and v3 of each LLM prompt
-scripts/               dataset generator, single-document check
+scripts/               dataset generator, single-document check, replay and showcase builders
+docs/                  project page (GitHub Pages), demo video, workflow graph
 eval/                  evaluation harness and every run's results
-tests/                 94 tests
+tests/                 96 tests
 ```
 
 ## Limits

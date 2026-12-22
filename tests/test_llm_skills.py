@@ -150,3 +150,31 @@ def test_every_prompt_version_is_complete():
     # v2 adds exactly the "report only real issues" rule to v1.
     v1, v2 = load_prompt("party_names", "v1"), load_prompt("party_names", "v2")
     assert "Report only real issues" in v2 and "Report only real issues" not in v1
+
+
+def test_replay_reproduces_a_recorded_run():
+    """Replay mode serves the LLM findings recorded in run E, with no API calls."""
+    from docqa.config import Settings
+    from docqa.llm_client import ReplayClient
+    from docqa.workflow import check_document
+
+    settings = Settings()
+    client = ReplayClient.from_file("data/replay/run_E.json", settings.llm)
+    report = check_document("data/synthetic/dev/engagement_letter_16.docx", settings, client)
+    assert {(f.skill, f.paragraph_index) for f in report.findings} >= {
+        ("defined_terms", 7), ("cross_references", 4), ("party_names", 3)}
+    assert [(f.skill, f.paragraph_index) for f in report.review_queue] == [("defined_terms", 3)]
+    assert len(client.calls) == 3 and client.total_cost > 0
+
+
+def test_replay_of_an_unknown_document_falls_back_to_rules(new_doc, parse, tmp_path):
+    from docqa.config import Settings
+    from docqa.llm_client import ReplayClient
+    from docqa.workflow import check_document
+
+    path = tmp_path / "mine.docx"
+    new_doc.add_paragraph("Fee: [INSERT AMOUNT].")
+    new_doc.save(path)
+    report = check_document(str(path), Settings(), ReplayClient({}, Settings().llm))
+    assert report.partial and "no recorded run" in report.failed_skills["defined_terms"]
+    assert [f.skill for f in report.findings] == ["placeholders"]
