@@ -109,9 +109,6 @@
 .queue-context strong { overflow-wrap: anywhere; }
 .queue-context a { font-weight: 700; }
 .qcard .acts .accept { background: var(--accent); }
-.route-band { display: flex; height: 6px; border-radius: 100px; overflow: hidden; gap: 2px; margin: -8px 0 18px; }
-.route-band:empty { display: none; }
-.route-band span { flex: var(--count); background: var(--route-color); }
 .next-action {
   display: flex;
   flex-wrap: wrap;

@@ -110,12 +110,10 @@ select{width:100%;border:1px solid var(--rule);border-radius:8px;padding:8px 10p
 .pill.needs_review{background:var(--review-tint);color:#8A5300}
 .pill::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
 .reshead .spacer{flex:1}
-.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:20px}
 .tile{background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:12px 14px}
 .tile span{display:block;font-size:13px;color:var(--ink-2)}
 .tile b{display:block;font:600 24px/1.25 var(--sans);font-variant-numeric:tabular-nums;margin-top:2px}
 .tile small{display:block;font-size:12.5px;color:var(--ink-3)}
-.tile.k-report{border-top:3px solid var(--report)} .tile.k-review{border-top:3px solid var(--review)} .tile.k-dismissed{border-top:3px solid var(--dismissed)}
 
 .desk{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:20px;align-items:start}
 .frame{background:#F3F5F8;border:1px solid var(--rule);border-radius:10px;overflow:hidden}
@@ -213,7 +211,7 @@ td .open{font-size:13.5px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:11px 18px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:10;max-width:90vw}
 .toast.show{opacity:1;transform:translateX(-50%)}
 
-@media (max-width:1180px){.desk{grid-template-columns:1fr}.rail{position:static;max-height:none}.tiles,.mtiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:1180px){.desk{grid-template-columns:1fr}.rail{position:static;max-height:none}.mtiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:980px){
   .shell{grid-template-columns:1fr}
   .side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px 16px;gap:10px 16px;border-right:0;border-bottom:1px solid var(--rule)}
@@ -224,13 +222,14 @@ td .open{font-size:13.5px}
   .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:600px){
-  .cards,.more{grid-template-columns:1fr}.tiles,.mtiles{grid-template-columns:1fr 1fr}
+  .cards,.more{grid-template-columns:1fr}.mtiles{grid-template-columns:1fr 1fr}
   .sheet{padding:30px 24px 36px;width:96%}.cmt{right:-20px}.p.has-ins::before{left:-12px}
   .qcard dl{grid-template-columns:1fr}
 }
 </style>
 <link rel="stylesheet" href="../presentation.css">
 <link rel="stylesheet" href="review.css">
+<link rel="stylesheet" href="../visuals.css">
 </head>
 <body>
 <a class="skip-link" href="#main" id="skip">Skip to demo</a>
@@ -285,6 +284,7 @@ td .open{font-size:13.5px}
               <span class="file-icon" aria-hidden="true">W</span>
               <div><b id="selName"></b><span id="selInfo"></span></div>
             </div>
+            <div id="sampleChart"></div>
             <button class="btn primary" id="checkBtn" type="button">Replay check <span aria-hidden="true">→</span></button>
             <a class="dl" id="selDl" download>Download sample Word file</a>
           </div>
@@ -323,8 +323,16 @@ td .open{font-size:13.5px}
           <span class="spacer"></span>
           <button class="btn small" id="another" type="button">Check another document</button>
         </div>
-        <div class="tiles" id="tiles"></div>
-        <div class="route-band" id="routeBand" aria-hidden="true"></div>
+        <div class="run-visual">
+          <figure class="run-outcomes">
+            <figcaption>Where the findings went</figcaption>
+            <div id="resultChart"></div>
+          </figure>
+          <dl class="run-statistics">
+            <div><dt>Model cost</dt><dd id="resultCost"></dd></div>
+            <div><dt>Elapsed time</dt><dd id="resultTime"></dd></div>
+          </dl>
+        </div>
         <div id="goQueue"></div>
         <div class="desk">
           <div class="frame">
@@ -395,7 +403,8 @@ const SKILLS = {
 };
 const TEMPLATES = {services_agreement: "Services agreement", engagement_letter: "Engagement letter", board_minutes: "Board minutes"};
 const KINDS = {clean: "clean, no planted errors", errors: "planted errors", injection: "planted errors and a prompt injection"};
-const COLORS = {report: "#126856", review: "#9A5A16", dismissed: "#8A94A3", blocked: "#B3245A"};
+const COLORS = {report: "#15836d", review: "#ad650f", dismissed: "#83949d", blocked: "#b3245a", rejected: "#7251a4"};
+const OUTCOMES = [["report", "In the report"], ["review", "Waiting for review"], ["dismissed", "Dismissed"], ["blocked", "Blocked"], ["rejected", "Rejected"]];
 const RANK = {report: 4, review: 3, rejected: 2, dismissed: 1};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
@@ -459,6 +468,25 @@ function toast(msg) {
 
 /* ---------- Check: choose ---------- */
 let chosen = D.featured[0], current = null;
+function showFindingChart(element, routes) {
+  const counts = new Map();
+  for (const route of routes) counts.set(route, (counts.get(route) || 0) + 1);
+  const rows = OUTCOMES.filter(([key]) => counts.has(key));
+  let start = 0;
+  const segments = rows.map(([key]) => {
+    const end = start + counts.get(key) * 100 / routes.length;
+    const segment = `${COLORS[key]} ${start}% ${end}%`;
+    start = end;
+    return segment;
+  });
+  const fill = segments.length ? `conic-gradient(${segments.join(", ")})` : "var(--rule)";
+  element.innerHTML = `<div class="finding-chart">
+    <div class="finding-ring" style="--ring:${fill}"><strong>${routes.length}</strong><span>${routes.length === 1 ? "finding" : "findings"}</span></div>
+    ${rows.length ? `<ul class="finding-legend">${rows.map(([key, label]) =>
+      `<li><i style="--route-color:${COLORS[key]}" aria-hidden="true"></i><span>${label}</span><b>${counts.get(key)}</b></li>`
+    ).join("")}</ul>` : '<p class="no-findings">No findings in this run.</p>'}
+  </div>`;
+}
 function renderChoose() {
   $("cards").innerHTML = D.featured.map(id => {
     const d = DOCS[id];
@@ -478,6 +506,7 @@ function renderChoose() {
     ? "An engagement letter with report findings and an item to review."
     : `${TEMPLATES[d.template]} · ${d.paragraphs.filter(p => p.text.trim()).length} paragraphs`;
   $("selDl").href = "samples/" + d.file;
+  showFindingChart($("sampleChart"), d.findings.map(f => f.route));
 }
 function choose(id) { chosen = id; $("dropmsg").textContent = ""; renderChoose(); }
 const sampleOption = d => `<option value="${d.id}">${esc(d.file)} (${KINDS[d.kind]})</option>`;
@@ -604,17 +633,10 @@ function renderResult() {
   $("resStatus").className = "pill " + st; $("resStatus").textContent = STATUS[st];
   $("barName").textContent = `${doc.file}, run ${run.run}`;
   $("barMeta").textContent = TEMPLATES[doc.template];
-  const n = r => fs.filter(f => f.shown === r).length;
-  const waiting = n("review");
-  $("tiles").innerHTML = [
-    ["k-report", "In the report", n("report"), "automatic or reviewer-approved"],
-    ["k-review", "Waiting for review", waiting, "needs a human decision"],
-    ["k-dismissed", "Dismissed or blocked", n("dismissed") + n("blocked"), "kept in the run log"],
-    ["", "Cost", money(doc.cost_usd), "three LLM checks"],
-    ["", "Time", doc.seconds.toFixed(1) + " s", "upload to report"],
-  ].map(([k, label, v, s]) => `<div class="tile ${k}"><span>${label}</span><b>${v}</b><small>${s}</small></div>`).join("");
-  $("routeBand").innerHTML = Object.entries(COLORS).filter(([route]) => n(route))
-    .map(([route, color]) => `<span style="--count:${n(route)};--route-color:${color}"></span>`).join("");
+  const waiting = waitingOf(run).length;
+  showFindingChart($("resultChart"), fs.map(f => f.shown));
+  $("resultCost").textContent = money(doc.cost_usd);
+  $("resultTime").textContent = doc.seconds.toFixed(1) + " s";
   $("goQueue").innerHTML = waiting
     ? `<div class="next-action"><span>Resolve the waiting ${waiting === 1 ? "finding" : "findings"} to finalise this run.</span>
          <a class="btn small primary" href="#queue/${run.run}">Review ${waiting === 1 ? "the waiting finding" : waiting + " findings from this run"} <span aria-hidden="true">→</span></a></div>` : "";

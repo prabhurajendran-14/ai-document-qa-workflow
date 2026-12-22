@@ -118,6 +118,7 @@ footer a{color:var(--ink-2)}
 </style>
 <link rel="stylesheet" href="presentation.css">
 <link rel="stylesheet" href="case-study.css">
+<link rel="stylesheet" href="visuals.css">
 </head>
 <body>
 
@@ -141,7 +142,7 @@ footer a{color:var(--ink-2)}
     <p class="lede">Catch style and consistency issues in Word documents before delivery. Python rules check what can be measured, an LLM handles language checks, and people decide the uncertain findings.</p>
     <div class="actions">
       <a class="btn primary" href="app/">Try the interactive demo <span aria-hidden="true">↗</span></a>
-      <a class="btn" href="#demo">Watch the 98-second walkthrough</a>
+      <a class="btn" href="#results">See the evaluation charts <span aria-hidden="true">↓</span></a>
     </div>
     <p class="appnote">Recorded runs on fictional documents. No sign-in or API key.</p>
     </div>
@@ -152,33 +153,22 @@ footer a{color:var(--ink-2)}
         <div><strong>Broken cross-reference</strong><span class="evidence-tag">In the report</span></div>
         <p>Section 8 does not exist. The change-of-work provision is in section 5.</p>
       </div>
-      <a href="app/">Look through the findings <span aria-hidden="true">→</span></a>
+      <div class="evidence-routes">
+        <div class="evidence-segments" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <small><span><b>4</b> in the report</span><span><b>1</b> sent to review</span></small>
+      </div>
+      <a href="app/">Explore the sample <span aria-hidden="true">→</span></a>
     </figure>
   </div>
 </div>
 
-<section class="proof-strip" aria-label="Results on 10 held-out fictional documents">
-  <div class="wrap proof-grid">
-    <div><strong id="heroF1">0.90</strong><span>F1 score</span></div>
-    <div><strong id="heroReview">13.3%</strong><span>Findings sent to review, down from <span id="heroBaseline">60.5%</span></span></div>
-    <div><strong id="heroAlarms">0</strong><span>False alarms on clean documents</span></div>
-    <a href="#results">See the held-out test <span aria-hidden="true">↓</span></a>
-  </div>
-</section>
-
-<div class="sec" id="how"><div class="wrap">
-  <h2>From Word file to a reviewable report</h2>
-  <p class="lead">Select a stage to see what it does, an example, and the code behind it.</p>
-  <div class="flow" id="flow"></div>
-  <div class="detail" id="detail" aria-live="polite"></div>
-</div></div>
-
 <section class="band" id="results">
   <div class="sec"><div class="wrap">
-    <h2>Less to review, with recall held steady</h2>
-    <p class="lead">I tested the final workflow once on 10 held-out fictional documents after tuning on a separate set of 30. Both LLM versions caught 13 of the 14 labelled errors on the held-out set.</p>
-    <div class="comparison" id="comparison" aria-label="Held-out results for the first prompt and final workflow"></div>
-    <p class="assessment-note">This is a small synthetic benchmark built from three document templates. A pilot on anonymised real documents would test whether the results generalise.</p>
+    <p class="eyebrow">Evaluation on 10 held-out documents</p>
+    <h2>Fewer false alarms and less to review</h2>
+    <p class="lead">Both versions caught 13 of the 14 labelled errors. The final workflow sent fewer findings to a person and raised zero false alarms on clean documents.</p>
+    <div class="evaluation-charts" id="comparison" role="group" aria-label="Held-out results for the first prompt and final workflow"></div>
+    <p class="assessment-note">The evaluation used fictional documents from three templates. I tuned on 30 documents and measured these results on a separate set of 10.</p>
     <details class="evaluation-details">
       <summary>See the full held-out results and development experiments</summary>
       <div class="test">
@@ -211,6 +201,33 @@ footer a{color:var(--ink-2)}
       <li><b>E</b><span>Dropped findings the model itself rated below 0.2. Noise fell sharply, with no real error lost.</span></li>
     </ol>
     </details>
+  </div></div>
+</section>
+
+<div class="sec" id="how"><div class="wrap">
+  <h2>From Word file to a reviewable report</h2>
+  <p class="lead">Select a stage to see what it does, an example, and the code behind it.</p>
+  <div class="flow" id="flow"></div>
+  <div class="detail" id="detail" aria-live="polite"></div>
+</div></div>
+
+<section class="band" id="trace">
+  <div class="sec"><div class="wrap trace-grid">
+    <div>
+      <p class="eyebrow">Observability</p>
+      <h2>Inside a recorded run</h2>
+      <p class="lead">This Langfuse trace shows how long each stage took and what the model calls cost. The output records finding counts and run status.</p>
+      <dl class="trace-facts">
+        <div><dt>Elapsed</dt><dd>6.45 s</dd></div>
+        <div><dt>Model cost</dt><dd>$0.00168</dd></div>
+      </dl>
+    </div>
+    <figure class="trace-image">
+      <a href="images/langfuse_trace.png" aria-label="Open the full-size Langfuse trace">
+        <img src="images/langfuse_trace.png" width="1568" height="766" loading="lazy" alt="Langfuse trace with timed parse and model stages, and output counts for reported, queued, dismissed and blocked findings">
+      </a>
+      <figcaption>Actual Langfuse trace <a href="images/langfuse_trace.png">View full size <span aria-hidden="true">↗</span></a></figcaption>
+    </figure>
   </div></div>
 </section>
 
@@ -369,17 +386,22 @@ barChart($("chartReview"), dev.map(d => d.review_rate), v => Math.round(v * 100)
 const pct = v => Math.round(v * 100) + "%";
 const pct1 = v => (v * 100).toFixed(1) + "%";
 const baseline = DATA.test.B, final = DATA.test.E;
-$("heroF1").textContent = final.f1.toFixed(2);
-$("heroReview").textContent = pct1(final.review_rate);
-$("heroBaseline").textContent = pct1(baseline.review_rate);
-$("heroAlarms").textContent = final.false_alarms;
 $("comparison").innerHTML = [
-  {title: "F1 score", key: "f1", format: v => v.toFixed(2)},
-  {title: "Findings sent to human review", key: "review_rate", format: pct1},
-].map(({title, key, format}) => `<figure><figcaption>${title}</figcaption>
-  ${[["First prompt", baseline[key]], ["Final workflow", final[key]]].map(([label, value]) =>
-    `<div class="compare-row"><span>${label}</span><span class="track" aria-hidden="true"><i style="--value:${value * 100}%"></i></span><b>${format(value)}</b></div>`
-  ).join("")}</figure>`).join("");
+  {title: "F1 score", key: "f1", scale: 1, ticks: ["1.0", "0.5", "0"], format: v => v.toFixed(2)},
+  {title: "Sent to human review", key: "review_rate", scale: 1, ticks: ["100%", "50%", "0%"], format: pct1},
+  {title: "False alarms per clean document", key: "false_alarms", scale: 3, ticks: ["3", "1.5", "0"], format: v => v.toFixed(2)},
+].map(({title, key, scale, ticks, format}) => `<figure class="evaluation-chart">
+  <figcaption>${title}</figcaption>
+  <div class="paired-chart">
+    <div class="chart-scale" aria-hidden="true">${ticks.map(tick => `<span>${tick}</span>`).join("")}</div>
+    ${[["First prompt", baseline[key]], ["Final workflow", final[key]]].map(([label, value], index) =>
+      `<div class="chart-series ${index ? "after" : "before"}" style="--height:${value / scale * 100}%">
+        <div class="chart-column" aria-hidden="true"></div>
+        <div class="chart-reading"><strong>${format(value)}</strong><span>${label}</span></div>
+      </div>`
+    ).join("")}
+  </div>
+</figure>`).join("");
 $("devTable").innerHTML = `<table><thead><tr><th>Run</th><th>What changed</th><th class="n">Precision</th><th class="n">Recall</th>
   <th class="n">F1</th><th class="n">Sent to a person</th><th class="n">False alarms per clean doc</th></tr></thead><tbody>${
   RUNS.map((r, i) => `<tr${r[0] === "E" ? ' class="final"' : ""}><td>${r[0]}</td><td>${r[1]}</td><td class="n">${dev[i].precision.toFixed(2)}</td>
