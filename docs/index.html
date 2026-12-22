@@ -8,7 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect x=%226%22 y=%223%22 width=%2220%22 height=%2226%22 rx=%222%22 fill=%22%232F5496%22/%3E%3Cpath d=%22M11 17l4 4 7-9%22 stroke=%22white%22 stroke-width=%223%22 fill=%22none%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Carlito:ital,wght@0,400;0,700;1,400&family=Public+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
   --desk:#E9EDF2; --paper:#FFFFFF; --ink:#1B2A41; --ink-2:#4A5A70; --ink-3:#6E7C8F; --rule:#D5DCE5;
@@ -39,17 +39,11 @@ a{color:var(--report)}
 .intro{padding:56px 0 56px}
 .intro h1{font:700 clamp(32px,4.2vw,48px)/1.1 var(--serif);letter-spacing:-.01em;margin:0 0 18px;max-width:24ch}
 .intro .lede{font-size:19px;line-height:1.55;color:var(--ink-2);max-width:62ch;margin:0 0 14px}
-.intro .facts{font-size:17px;max-width:66ch;margin:0 0 26px}
-.intro .facts b{font-weight:700}
 .actions{display:flex;gap:12px;flex-wrap:wrap}
 .btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:8px;font:600 15px/1 var(--sans);text-decoration:none;border:1px solid var(--ink);color:var(--ink);background:transparent;cursor:pointer}
 .btn.primary{background:var(--ink);color:#fff}
 .btn:hover{filter:brightness(1.15)}
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,480px);gap:48px;align-items:center}
-.shot{display:block;border-radius:10px;overflow:hidden;border:1px solid var(--rule);box-shadow:0 12px 30px -12px rgba(27,42,65,.35);transform:rotate(.6deg)}
-.shot img{display:block;width:100%;height:auto}
-.shot:hover{transform:none}
-@media (max-width:1100px){.hero{grid-template-columns:1fr}.shot{max-width:560px;transform:none}}
 .appnote{color:var(--ink-2);font-size:15px;max-width:62ch;margin:14px 0 0}
 .bar nav a.navapp{color:#fff;background:var(--ink);padding:6px 12px;border-radius:6px;font-weight:600}
 .bar nav a.navapp:hover{color:#fff;filter:brightness(1.2)}
@@ -122,68 +116,77 @@ footer a{color:var(--ink-2)}
   .flow{grid-template-columns:1fr}
 }
 </style>
+<link rel="stylesheet" href="presentation.css">
+<link rel="stylesheet" href="case-study.css">
 </head>
 <body>
 
+<a class="skip-link" href="#main">Skip to content</a>
 <header class="bar">
   <div class="wrap">
-    <strong>AI Document QA Workflow</strong>
+    <strong><span class="product-mark" aria-hidden="true">✓</span> AI Document QA</strong>
     <nav aria-label="Sections">
-      <a href="#demo">Demo video</a><a href="#how">How it works</a>
-      <a href="#results">Results</a><a href="https://github.com/prabhurajendran-14/ai-document-qa-workflow">Code on GitHub</a>
-      <a class="navapp" href="app/">Open the app</a>
+      <a href="#how">Workflow</a><a href="#results">Evaluation</a><a href="#demo">Walkthrough</a>
+      <a class="navapp" href="app/">Try the demo</a>
     </nav>
   </div>
 </header>
 
-<main>
-<div class="intro">
+<main id="main">
+<div class="intro dark-panel">
   <div class="wrap hero">
     <div>
-    <h1>Checks a Word document the way a document team would, and shows its working</h1>
-    <p class="lede">An AI workflow that finds style and consistency errors before a document reaches a client.
-      Exact checks are plain rules. Judgement calls go to an LLM. Every finding must quote the document,
-      and anything the model is unsure about goes to a person instead of the report.</p>
-    <p class="facts">On ten documents it had never seen, it scored <b>F1 0.90</b>, raised <b>no false alarms on clean documents</b>,
-      and sent <b>13% of findings to a person</b>, down from 60% with the first prompt.</p>
+    <p class="eyebrow">Project by Prabhu Rajendran</p>
+    <h1>AI document QA with human review</h1>
+    <p class="lede">Catch style and consistency issues in Word documents before delivery. Python rules check what can be measured, an LLM handles language checks, and people decide the uncertain findings.</p>
     <div class="actions">
-      <a class="btn primary" href="app/">Open the app</a>
-      <a class="btn" href="#demo">Watch the 98-second demo</a>
+      <a class="btn primary" href="app/">Try the interactive demo <span aria-hidden="true">↗</span></a>
+      <a class="btn" href="#demo">Watch the 98-second walkthrough</a>
     </div>
-    <p class="appnote">The app runs in your browser: check a sample document, review the findings the checker was unsure about,
-      and see the run metrics. It uses the checker's real recorded results, so nothing needs installing.</p>
+    <p class="appnote">Recorded runs on fictional documents. No sign-in or API key.</p>
     </div>
-    <a class="shot" href="app/" aria-label="Open the app">
-      <img src="media/app_preview.jpg" width="882" height="675" alt="The review app showing a checked engagement letter: four findings in the report, one waiting for review, with each finding marked in the document">
-    </a>
+    <figure class="evidence-preview">
+      <figcaption><span class="product-mark" aria-hidden="true">✓</span><span>Engagement letter <small>Example from a recorded run</small></span></figcaption>
+      <blockquote>… unless agreed under <mark>section 8</mark> …</blockquote>
+      <div class="evidence-finding">
+        <div><strong>Broken cross-reference</strong><span class="evidence-tag">In the report</span></div>
+        <p>Section 8 does not exist. The change-of-work provision is in section 5.</p>
+      </div>
+      <a href="app/">Look through the findings <span aria-hidden="true">→</span></a>
+    </figure>
   </div>
 </div>
 
-
-<section class="band" id="demo">
-  <div class="sec"><div class="wrap">
-    <h2>Watch it run</h2>
-    <p class="lead">A captioned walkthrough of the review app: checking a document, reviewing an uncertain finding,
-      the run metrics and a Langfuse trace. No sound needed.</p>
-    <video controls preload="none" poster="media/demo_poster.jpg">
-      <source src="media/demo.mp4" type="video/mp4">
-      Your browser cannot play this video. <a href="media/demo.mp4">Download it instead</a>.
-    </video>
-  </div></div>
+<section class="proof-strip" aria-label="Results on 10 held-out fictional documents">
+  <div class="wrap proof-grid">
+    <div><strong id="heroF1">0.90</strong><span>F1 score</span></div>
+    <div><strong id="heroReview">13.3%</strong><span>Findings sent to review, down from <span id="heroBaseline">60.5%</span></span></div>
+    <div><strong id="heroAlarms">0</strong><span>False alarms on clean documents</span></div>
+    <a href="#results">See the held-out test <span aria-hidden="true">↓</span></a>
+  </div>
 </section>
 
 <div class="sec" id="how"><div class="wrap">
-  <h2>How a document moves through it</h2>
-  <p class="lead">Click a step to see what it does, why it is there, and a real example.</p>
+  <h2>From Word file to a reviewable report</h2>
+  <p class="lead">Select a stage to see what it does, an example, and the code behind it.</p>
   <div class="flow" id="flow"></div>
   <div class="detail" id="detail" aria-live="polite"></div>
 </div></div>
 
 <section class="band" id="results">
   <div class="sec"><div class="wrap">
-    <h2>Measured, one change at a time</h2>
-    <p class="lead">40 fictional documents with 66 planted, labelled errors: 30 to tune on, 10 kept aside and checked once at the end.
-      Each run below changed one thing on the 30 development documents. Hover over a bar for what changed.</p>
+    <h2>Less to review, with recall held steady</h2>
+    <p class="lead">I tested the final workflow once on 10 held-out fictional documents after tuning on a separate set of 30. Both LLM versions caught 13 of the 14 labelled errors on the held-out set.</p>
+    <div class="comparison" id="comparison" aria-label="Held-out results for the first prompt and final workflow"></div>
+    <p class="assessment-note">This is a small synthetic benchmark built from three document templates. A pilot on anonymised real documents would test whether the results generalise.</p>
+    <details class="evaluation-details">
+      <summary>See the full held-out results and development experiments</summary>
+      <div class="test">
+        <h3>Held-out results</h3>
+        <div class="table-scroll" id="testTable" tabindex="0" role="region" aria-label="Held-out results table"></div>
+      </div>
+      <h3>What changed during development</h3>
+      <p class="lead">Each run changed one thing on the same 30 development documents.</p>
     <div class="charts">
       <figure>
         <figcaption>F1 score</figcaption>
@@ -198,7 +201,7 @@ footer a{color:var(--ink-2)}
     </div>
     <details>
       <summary>Show these numbers as a table</summary>
-      <div id="devTable"></div>
+      <div class="table-scroll" id="devTable" tabindex="0" role="region" aria-label="Development results table"></div>
     </details>
     <ol class="changes">
       <li><b>A</b><span>Rules only. They found 62% of errors with no false alarms; the rest need judgement.</span></li>
@@ -207,18 +210,12 @@ footer a{color:var(--ink-2)}
       <li><b>D</b><span>Narrowed each prompt to its own kind of error. Better, but still noisy.</span></li>
       <li><b>E</b><span>Dropped findings the model itself rated below 0.2. Noise fell sharply, with no real error lost.</span></li>
     </ol>
-    <div class="test">
-      <h3>On the ten held-out documents</h3>
-      <p>Run once, after the design was frozen. The one miss was a lower-case “company” where the document defines “the Company”;
-        the prompt tells the model to ignore ordinary words, so this is arguably a disagreement with the label.</p>
-      <div id="testTable"></div>
-    </div>
+    </details>
   </div></div>
 </section>
 
 <div class="sec" id="guardrails"><div class="wrap">
   <h2>Safeguards around the model</h2>
-  <p class="lead">The LLM is useful but cannot be trusted blindly. These checks sit around it.</p>
   <dl class="guards">
     <div><dt>Evidence check</dt><dd>A finding is kept only if its quote appears in the paragraph it cites. The model can invent an issue, but not invented text.</dd></div>
     <div><dt>Strict answer format</dt><dd>The model must answer in a fixed structure. A malformed answer is sent back with the exact error, twice at most.</dd></div>
@@ -231,12 +228,24 @@ footer a{color:var(--ink-2)}
   </dl>
 </div></div>
 
+<section class="band" id="demo">
+  <div class="sec"><div class="wrap watch-grid">
+    <div>
+      <h2>See the workflow in action</h2>
+      <p class="lead">Watch a captioned walkthrough of the document checker, a review decision, run metrics and a Langfuse trace.</p>
+      <a class="btn primary" href="app/">Try the interactive demo <span aria-hidden="true">↗</span></a>
+    </div>
+    <video controls preload="none" poster="media/demo_poster.jpg" aria-label="Captioned 98-second workflow walkthrough">
+      <source src="media/demo.mp4" type="video/mp4">
+      Your browser cannot play this video. <a href="media/demo.mp4">Download it instead</a>.
+    </video>
+  </div></div>
+</section>
+
 <section class="band">
   <div class="sec"><div class="wrap limits">
-    <h2>Limits, stated plainly</h2>
-    <p>All documents are fictional and come from three templates written alongside the checker, so these scores are an upper bound.
-      The held-out set has only 14 errors, so one miss moves recall by seven points. Tables, headers, footers and footnotes are not checked yet.
-      The next step would be a small set of real, anonymised documents labelled by hand.</p>
+    <h2>What I’d validate in a pilot</h2>
+    <p>I’d ask reviewers to label anonymised documents from several templates, then measure time spent reviewing, errors missed and false alarms on clean files. The prototype checks body paragraphs. Tables, headers, footers and footnotes are outside its coverage.</p>
     <ul class="stack" aria-label="Built with">
       <li>Python</li><li>Claude Haiku 5.5</li><li>LangGraph</li><li>Pydantic</li><li>FastAPI</li><li>SQLite</li>
       <li>Streamlit</li><li>Langfuse and OpenTelemetry</li><li>pytest, 96 tests</li><li>GitHub Actions</li>
@@ -311,7 +320,11 @@ function renderFlow() {
   $("flow").innerHTML = cols.map(col => `<div class="col">${col.map(s =>
     `<button class="node ${s.out ? "out-" + s.out : ""}" aria-pressed="${s.id === step}" data-id="${s.id}">${esc(s.name)}<small>${esc(s.note)}</small></button>`
   ).join("")}</div>`).join("");
-  $("flow").querySelectorAll(".node").forEach(b => b.onclick = () => { step = b.dataset.id; renderFlow(); });
+  $("flow").querySelectorAll(".node").forEach(b => b.onclick = () => {
+    step = b.dataset.id;
+    renderFlow();
+    $("flow").querySelector('[aria-pressed="true"]').focus({preventScroll: true});
+  });
   const s = STEPS.find(x => x.id === step);
   $("detail").innerHTML = `<div><h3>${esc(s.title)}</h3><p>${esc(s.what)}</p><p><b>Why:</b> ${esc(s.why)}</p></div>
     <div class="ex"><b>Real example</b>${esc(s.ex)}<p style="margin:10px 0 0">Code: <a href="${REPO}${s.code}"><code>${esc(s.code)}</code></a></p></div>`;
@@ -329,7 +342,7 @@ function barChart(el, values, fmt, best) {
   let g = `<line x1="0" x2="${W}" y1="${H - padB}" y2="${H - padB}" stroke="#B7C1CE" stroke-width="1"/>`;
   values.forEach((v, i) => {
     const x = padL + step * i + (step - bw) / 2, h = (H - padB - padT) * v / max, y = H - padB - h;
-    const color = RUNS[i][0] === best ? "#2457C5" : "#A9BDE8";
+    const color = RUNS[i][0] === best ? "#126856" : "#aac9bf";
     const r = Math.min(4, h);
     g += `<g class="bar-r" data-i="${i}">
       <rect x="${x - 10}" y="${padT - 10}" width="${bw + 20}" height="${H - padB - padT + 10}" fill="transparent"/>
@@ -354,6 +367,19 @@ barChart($("chartF1"), dev.map(d => d.f1), v => v.toFixed(2), "E");
 barChart($("chartReview"), dev.map(d => d.review_rate), v => Math.round(v * 100) + "%", "E");
 
 const pct = v => Math.round(v * 100) + "%";
+const pct1 = v => (v * 100).toFixed(1) + "%";
+const baseline = DATA.test.B, final = DATA.test.E;
+$("heroF1").textContent = final.f1.toFixed(2);
+$("heroReview").textContent = pct1(final.review_rate);
+$("heroBaseline").textContent = pct1(baseline.review_rate);
+$("heroAlarms").textContent = final.false_alarms;
+$("comparison").innerHTML = [
+  {title: "F1 score", key: "f1", format: v => v.toFixed(2)},
+  {title: "Findings sent to human review", key: "review_rate", format: pct1},
+].map(({title, key, format}) => `<figure><figcaption>${title}</figcaption>
+  ${[["First prompt", baseline[key]], ["Final workflow", final[key]]].map(([label, value]) =>
+    `<div class="compare-row"><span>${label}</span><span class="track" aria-hidden="true"><i style="--value:${value * 100}%"></i></span><b>${format(value)}</b></div>`
+  ).join("")}</figure>`).join("");
 $("devTable").innerHTML = `<table><thead><tr><th>Run</th><th>What changed</th><th class="n">Precision</th><th class="n">Recall</th>
   <th class="n">F1</th><th class="n">Sent to a person</th><th class="n">False alarms per clean doc</th></tr></thead><tbody>${
   RUNS.map((r, i) => `<tr${r[0] === "E" ? ' class="final"' : ""}><td>${r[0]}</td><td>${r[1]}</td><td class="n">${dev[i].precision.toFixed(2)}</td>

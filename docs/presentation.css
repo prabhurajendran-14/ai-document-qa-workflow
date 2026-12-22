@@ -1,0 +1,73 @@
+:root {
+  --sans: "DM Sans", system-ui, sans-serif;
+  --serif: "DM Sans", system-ui, sans-serif;
+  --ink: #172c37;
+  --ink-2: #415962;
+  --ink-3: #536d75;
+  --desk: #f1f5f3;
+  --paper: #fff;
+  --rule: #d5e2df;
+  --soft: #edf5f2;
+  --deep: #102f36;
+  --deep-line: #3a5d61;
+  --mint: #a4ead3;
+  --accent: #126856;
+  --report: #126856;
+  --report-tint: #d9f3ea;
+  --review: #9a5a16;
+  --review-tint: #fcf0db;
+  --shadow: 0 16px 36px -24px #173b3870;
+}
+
+.product-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--mint);
+  color: #103f36;
+  font: 800 18px/1 var(--sans);
+}
+
+.dark-panel {
+  color: #f6fcfa;
+  background:
+    radial-gradient(ellipse at 95% 0%, #256658 0%, transparent 54%),
+    linear-gradient(125deg, #102c36, #133f43);
+}
+
+.dark-panel :focus-visible {
+  outline-color: var(--mint);
+}
+
+.eyebrow {
+  margin: 0 0 10px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .11em;
+  text-transform: uppercase;
+}
+
+.dark-panel .eyebrow {
+  color: var(--mint);
+}
+
+.skip-link {
+  position: fixed;
+  left: 12px;
+  top: 12px;
+  z-index: 20;
+  transform: translateY(-180%);
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: white;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.skip-link:focus {
+  transform: none;
+}

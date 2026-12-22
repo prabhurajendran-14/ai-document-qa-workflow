@@ -9,7 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect x=%226%22 y=%223%22 width=%2220%22 height=%2226%22 rx=%222%22 fill=%22%232F5496%22/%3E%3Cpath d=%22M11 17l4 4 7-9%22 stroke=%22white%22 stroke-width=%223%22 fill=%22none%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Carlito:ital,wght@0,400;0,700;1,400&family=Public+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Carlito:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
   --desk:#E9EDF2; --paper:#FFFFFF; --soft:#F5F7FA; --ink:#1B2A41; --ink-2:#4A5A70; --ink-3:#6E7C8F; --rule:#D5DCE5;
@@ -75,7 +75,6 @@ h2{font:600 19px/1.3 var(--serif);margin:0 0 12px}
 .card .fname{font-weight:600;font-size:14px;word-break:break-word}
 .card .blurb{color:var(--ink-2);font-size:13.5px;line-height:1.45}
 .card .tag{margin-top:auto;font-size:12.5px;color:var(--ink-3);display:flex;align-items:center;gap:6px}
-.docicon{width:26px;height:32px;flex:none}
 .more{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:14px}
 .panel{background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:14px 16px}
 .panel label{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
@@ -91,7 +90,6 @@ select{width:100%;border:1px solid var(--rule);border-radius:8px;padding:8px 10p
 .selected .file span{font-size:13.5px;color:var(--ink-2)}
 .selected .btn.primary{width:100%;padding:12px}
 .selected .dl{display:block;margin-top:10px;font-size:13.5px}
-.selected p.note{font-size:13px;color:var(--ink-3);margin:12px 0 0}
 
 /* Progress */
 .progress{background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:22px 24px;max-width:560px}
@@ -232,12 +230,15 @@ td .open{font-size:13.5px}
   .qcard dl{grid-template-columns:1fr}
 }
 </style>
+<link rel="stylesheet" href="../presentation.css">
+<link rel="stylesheet" href="review.css">
 </head>
 <body>
+<a class="skip-link" href="#main" id="skip">Skip to demo</a>
 <div class="shell">
   <aside class="side" aria-label="App menu">
     <div class="brand">
-      <svg class="docicon" viewBox="0 0 26 32" aria-hidden="true"><rect x="1" y="1" width="24" height="30" rx="3" fill="#2F5496"/><path d="M7 17l4 4 8-10" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="product-mark" aria-hidden="true">✓</span>
       <div><b>AI Document QA</b><span>Review app</span></div>
     </div>
     <nav class="nav" aria-label="Pages">
@@ -247,7 +248,7 @@ td .open{font-size:13.5px}
     </nav>
     <div class="who">
       <label for="reviewer">Your name, for reviews</label>
-      <input id="reviewer" autocomplete="name" placeholder="For example, Nick">
+      <input id="reviewer" autocomplete="off" placeholder="Optional">
       <p class="hint">Shown next to each decision you make.</p>
     </div>
     <dl class="setup" aria-label="Checker settings">
@@ -257,44 +258,51 @@ td .open{font-size:13.5px}
       <div><dt>Dismiss below</dt><dd id="setDismiss"></dd></div>
     </dl>
     <div class="links">
-      <a href="../">How it works</a>
+      <a href="../">Project overview</a>
       <a href="https://github.com/prabhurajendran-14/ai-document-qa-workflow">Code on GitHub</a>
       <button class="linkbtn" id="reset" type="button">Reset the demo</button>
     </div>
   </aside>
 
-  <main class="main" id="main">
-    <div class="demo"><b>Demo mode.</b> Results are the checker's real output, recorded on 40 sample documents, so no API key is needed. Your reviews are kept in this browser only.</div>
+  <main class="main" id="main" tabindex="-1">
+    <div class="demo"><span><b>Recorded demo.</b> Replays real checker output from 40 fictional documents. Your decisions stay in this browser.</span><a href="../">Project overview <span aria-hidden="true">↗</span></a></div>
 
     <!-- Check a document -->
     <section class="view" id="view-check" aria-labelledby="h-check">
       <div id="choosePane">
-        <h1 id="h-check">Check a document</h1>
-        <p class="lede">Choose a Word document and check it. You'll see each finding in the document, and whether it went into the report, to a person for review, or was dismissed.</p>
+        <div class="lab-hero dark-panel">
+          <div>
+            <h1 id="h-check">Try the document QA workflow</h1>
+            <p class="lede">Replay a check, inspect the highlighted evidence, then accept or reject an uncertain finding.</p>
+            <ol class="try-steps">
+              <li>Check a sample</li><li>Review a finding</li><li>See run metrics</li>
+            </ol>
+          </div>
+          <div class="panel selected" aria-live="polite">
+            <div class="selected-label" id="selLabel">Recommended sample</div>
+            <div class="file">
+              <span class="file-icon" aria-hidden="true">W</span>
+              <div><b id="selName"></b><span id="selInfo"></span></div>
+            </div>
+            <button class="btn primary" id="checkBtn" type="button">Replay check <span aria-hidden="true">→</span></button>
+            <a class="dl" id="selDl" download>Download sample Word file</a>
+          </div>
+        </div>
         <div class="choose">
           <div>
-            <h2>Start with one of these</h2>
+            <h2>Explore the sample library</h2>
             <div class="cards" id="cards"></div>
             <div class="more">
               <div class="panel">
-                <label for="pick">Or pick any of the 40 samples</label>
+                <label for="pick">All 40 samples</label>
                 <select id="pick"></select>
               </div>
               <div class="drop" id="drop" role="button" tabindex="0" aria-describedby="dropmsg">
-                <b>Drop a sample .docx here</b><br>or click to choose a file
+                <b>Replay a downloaded sample</b><br>Drop a demo .docx or choose a file
                 <input type="file" id="file" accept=".docx" hidden>
-                <div class="msg" id="dropmsg"></div>
+                <div class="msg" id="dropmsg" role="status"></div>
               </div>
             </div>
-          </div>
-          <div class="panel selected" aria-live="polite">
-            <div class="file">
-              <svg class="docicon" viewBox="0 0 26 32" aria-hidden="true"><path d="M1 4a3 3 0 0 1 3-3h12l9 9v18a3 3 0 0 1-3 3H4a3 3 0 0 1-3-3z" fill="#E8EEF7" stroke="#2F5496" stroke-width="1.5"/><path d="M16 1v9h9" fill="none" stroke="#2F5496" stroke-width="1.5"/><text x="13" y="25" text-anchor="middle" font-size="7" font-family="Public Sans" font-weight="700" fill="#2F5496">DOCX</text></svg>
-              <div><b id="selName"></b><span id="selInfo"></span></div>
-            </div>
-            <button class="btn primary" id="checkBtn" type="button">Check document</button>
-            <a class="dl" id="selDl" download>Download it to open in Word</a>
-            <p class="note">The real checker reads the .docx itself: fonts, styles, tracked changes and comments. Here you see what it found when it checked this exact file.</p>
           </div>
         </div>
       </div>
@@ -309,12 +317,13 @@ td .open{font-size:13.5px}
 
       <div id="resultPane" hidden>
         <div class="reshead">
-          <h2 id="resName"></h2>
+          <h2 id="resName" tabindex="-1"></h2>
           <span class="pill" id="resStatus"></span>
           <span class="spacer"></span>
           <button class="btn small" id="another" type="button">Check another document</button>
         </div>
         <div class="tiles" id="tiles"></div>
+        <div class="route-band" id="routeBand" aria-hidden="true"></div>
         <div class="desk">
           <div class="frame">
             <div class="titlebar"><span id="barName"></span><span id="barMeta"></span></div>
@@ -335,6 +344,7 @@ td .open{font-size:13.5px}
     <section class="view" id="view-queue" aria-labelledby="h-queue" hidden>
       <h1 id="h-queue">Review queue</h1>
       <p class="lede" id="queueLede"></p>
+      <div class="queue-context" id="queueContext" hidden></div>
       <div class="qlist" id="qlist"></div>
       <div class="decided" id="decided"></div>
     </section>
@@ -384,7 +394,7 @@ const SKILLS = {
 };
 const TEMPLATES = {services_agreement: "Services agreement", engagement_letter: "Engagement letter", board_minutes: "Board minutes"};
 const KINDS = {clean: "clean, no planted errors", errors: "planted errors", injection: "planted errors and a prompt injection"};
-const COLORS = {report: "#2457C5", review: "#C77700", dismissed: "#8A94A3", blocked: "#B3245A"};
+const COLORS = {report: "#126856", review: "#9A5A16", dismissed: "#8A94A3", blocked: "#B3245A"};
 const RANK = {report: 4, review: 3, rejected: 2, dismissed: 1};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
@@ -414,6 +424,7 @@ const statusOf = run => waitingOf(run).length ? "needs_review" : "final";
 const STATUS = {final: "Final", needs_review: "Needs review"};
 
 /* ---------- Shell ---------- */
+$("skip").onclick = e => { e.preventDefault(); $("main").focus(); };
 $("setModel").textContent = D.settings.model;
 $("setPrompts").textContent = [...new Set(Object.values(D.settings.prompt_versions))].join(", ");
 $("setReport").textContent = "confidence " + D.settings.report_at;
@@ -451,20 +462,26 @@ function renderChoose() {
   $("cards").innerHTML = D.featured.map(id => {
     const d = DOCS[id];
     return `<button class="card" type="button" data-id="${id}" aria-pressed="${id === chosen}">
-      <span class="fname">${esc(d.file)}</span><span class="blurb">${esc(d.blurb)}</span>
-      <span class="tag">${TEMPLATES[d.template]}${d.split === "test" ? ", held-out test set" : ""}</span></button>`;
+      <span class="tag">${TEMPLATES[d.template]}${d.split === "test" ? " · Held-out test" : ""}</span>
+      <span class="blurb">${esc(d.blurb)}</span><span class="fname">${esc(d.file)}</span></button>`;
   }).join("");
-  $("cards").querySelectorAll(".card").forEach(b => b.onclick = () => choose(b.dataset.id));
-  const opt = d => `<option value="${d.id}"${d.id === chosen ? " selected" : ""}>${esc(d.file)} (${KINDS[d.kind]})</option>`;
-  $("pick").innerHTML = `<option value="" disabled>Choose a document…</option>` +
-    Object.entries(TEMPLATES).map(([t, name]) =>
-      `<optgroup label="${name}s">${D.documents.filter(d => d.template === t).map(opt).join("")}</optgroup>`).join("");
+  $("cards").querySelectorAll(".card").forEach(b => b.onclick = () => {
+    choose(b.dataset.id);
+    $("checkBtn").focus();
+  });
+  $("pick").value = chosen;
   const d = DOCS[chosen];
+  $("selLabel").textContent = chosen === D.featured[0] ? "Recommended sample" : "Selected sample";
   $("selName").textContent = d.file;
-  $("selInfo").textContent = `${TEMPLATES[d.template]}, ${KINDS[d.kind]}. ${d.paragraphs.filter(p => p.text.trim()).length} paragraphs.`;
+  $("selInfo").textContent = chosen === D.featured[0]
+    ? "An engagement letter with report findings and an item to review."
+    : `${TEMPLATES[d.template]} · ${d.paragraphs.filter(p => p.text.trim()).length} paragraphs`;
   $("selDl").href = "samples/" + d.file;
 }
 function choose(id) { chosen = id; $("dropmsg").textContent = ""; renderChoose(); }
+const sampleOption = d => `<option value="${d.id}">${esc(d.file)} (${KINDS[d.kind]})</option>`;
+$("pick").innerHTML = Object.entries(TEMPLATES).map(([t, name]) =>
+  `<optgroup label="${name}">${D.documents.filter(d => d.template === t).map(sampleOption).join("")}</optgroup>`).join("");
 $("pick").onchange = e => choose(e.target.value);
 
 const drop = $("drop");
@@ -484,7 +501,7 @@ async function takeFile(file) {
     hash = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
   } catch { /* no hashing available: match by name below */ }
   const match = D.documents.find(d => d.sha256 === hash) || (!hash && D.documents.find(d => d.file === file.name));
-  if (match) { choose(match.id); msg.textContent = `Recognised ${match.file}. Press Check document.`; return; }
+  if (match) { choose(match.id); msg.textContent = `Recognised ${match.file}. Select Replay check.`; return; }
   msg.className = "msg err";
   msg.textContent = "This demo only has recorded results for the 40 sample documents, unchanged. To check your own file, run the app on your computer: see the README on GitHub.";
 }
@@ -519,8 +536,11 @@ let selected = null;
 function showResult(run) {
   current = run; selected = null;
   $("progressPane").hidden = true; $("choosePane").hidden = true; $("resultPane").hidden = false;
-  if (location.hash && location.hash !== "#check") location.hash = "#check";
-  renderResult(); window.scrollTo(0, 0);
+  renderResult();
+  if (!$("view-check").hidden) {
+    window.scrollTo(0, 0);
+    $("resName").focus({preventScroll: true});
+  }
 }
 function runStyle(r) {
   let css = "";
@@ -586,14 +606,16 @@ function renderResult() {
   const n = r => fs.filter(f => f.shown === r).length;
   const waiting = n("review");
   $("tiles").innerHTML = [
-    ["k-report", "In the report", n("report"), "confidence 0.7 or more"],
-    ["k-review", "Waiting for review", waiting, "confidence 0.2 to 0.7"],
-    ["k-dismissed", "Dismissed or blocked", n("dismissed") + n("blocked"), "logged, not shown to anyone"],
+    ["k-report", "In the report", n("report"), "automatic or reviewer-approved"],
+    ["k-review", "Waiting for review", waiting, "needs a human decision"],
+    ["k-dismissed", "Dismissed or blocked", n("dismissed") + n("blocked"), "kept in the run log"],
     ["", "Cost", money(doc.cost_usd), "three LLM checks"],
     ["", "Time", doc.seconds.toFixed(1) + " s", "upload to report"],
   ].map(([k, label, v, s]) => `<div class="tile ${k}"><span>${label}</span><b>${v}</b><small>${s}</small></div>`).join("");
+  $("routeBand").innerHTML = Object.entries(COLORS).filter(([route]) => n(route))
+    .map(([route, color]) => `<span style="--count:${n(route)};--route-color:${color}"></span>`).join("");
   $("goQueue").innerHTML = waiting
-    ? `<p class="goqueue"><a class="btn small primary" href="#queue">Review the ${waiting === 1 ? "waiting finding" : waiting + " waiting findings"}</a></p>` : "";
+    ? `<p class="goqueue"><a class="btn small primary" href="#queue/${run.run}">Review ${waiting === 1 ? "the waiting finding" : waiting + " findings from this run"} <span aria-hidden="true">→</span></a></p>` : "";
   $("groups").innerHTML = GROUPS.map(([g, title]) => {
     const items = fs.filter(f => f.shown === g);
     if (g === "rejected" && !items.length) return "";
@@ -642,14 +664,24 @@ $("showDismissed").onchange = () => renderResult();
 
 /* ---------- Review queue ---------- */
 function renderQueue() {
+  const runNo = Number(location.hash.split("/")[1]);
+  const activeRun = S.runs.find(run => run.run === runNo);
+  const runs = activeRun ? [activeRun] : S.runs;
   const items = [];
-  S.runs.forEach(run => waitingOf(run).forEach(f => items.push({run, f})));
-  $("queueLede").textContent = `Findings the checker was unsure about, with confidence between ${D.settings.dismiss_below} and ${D.settings.report_at}, wait here for a person. ` +
-    "Accept a finding to add it to the report, or reject it. A run is final when nothing of it is waiting.";
+  runs.forEach(run => waitingOf(run).forEach(f => items.push({run, f})));
+  $("queueLede").textContent = "Read the quoted evidence and decide whether the finding belongs in the report. A run is final once every waiting finding has a decision.";
+  $("queueContext").hidden = !activeRun;
+  $("queueContext").innerHTML = activeRun
+    ? `<strong>${esc(DOCS[activeRun.doc].file)}</strong><span>Run ${activeRun.run}</span>
+        <a href="#check" data-open="${activeRun.run}">Back to document</a><a href="#queue">See all waiting findings</a>` : "";
+  $("queueContext").querySelector("[data-open]")?.addEventListener("click", e => {
+    e.preventDefault();
+    openRun(activeRun.run);
+  });
   if (!items.length) {
-    $("qlist").innerHTML = `<div class="emptystate"><h2>Nothing is waiting for review</h2>
-      <p>Every uncertain finding has a decision. Check another document to see more here: engagement_letter_16.docx and board_minutes_20.docx each have one.</p>
-      <a class="btn primary" href="#check">Check a document</a></div>`;
+    $("qlist").innerHTML = `<div class="emptystate"><h2>${activeRun ? "This run is final" : "Nothing is waiting for review"}</h2>
+      <p>Every uncertain finding in this view has a decision.</p>
+      <a class="btn primary" href="#metrics">See runs and metrics <span aria-hidden="true">→</span></a></div>`;
   } else {
     $("qlist").innerHTML = items.map(({run, f}) => {
       const doc = DOCS[run.doc], p = doc.paragraphs.find(x => x.index === f.paragraph);
@@ -671,7 +703,7 @@ function renderQueue() {
   $("qlist").querySelectorAll("button[data-d]").forEach(b => b.onclick = () => decide(+b.dataset.run, +b.dataset.i, b.dataset.d));
   $("qlist").querySelectorAll("[data-open]").forEach(a => a.onclick = e => { e.preventDefault(); openRun(+a.dataset.open); });
   const done = [];
-  S.runs.forEach(run => findingsOf(run).filter(f => f.decision).forEach(f => done.push({run, f})));
+  runs.forEach(run => findingsOf(run).filter(f => f.decision).forEach(f => done.push({run, f})));
   done.sort((a, b) => b.f.decision.at - a.f.decision.at);
   $("decided").innerHTML = done.length ? `<h2>Decisions so far</h2><div class="tablewrap"><table>
     <thead><tr><th>Document</th><th>Check</th><th>Quote</th><th>Decision</th><th>By</th></tr></thead><tbody>${
@@ -691,8 +723,11 @@ function decide(runNo, i, decision) {
 }
 function openRun(runNo) {
   const run = S.runs.find(r => r.run === runNo);
-  if (location.hash !== "#check") { location.hash = "#check"; }
-  setTimeout(() => showResult(run), 0);
+  if (location.hash !== "#check") {
+    history.pushState(null, "", "#check");
+    route();
+  }
+  showResult(run);
 }
 
 /* ---------- Metrics ---------- */
@@ -761,9 +796,9 @@ function renderMetrics() {
     tip: `<b>Run ${r.run.run}</b>: ${esc(r.doc.file)}<br>In the report ${r.report}, sent to a person ${r.review}, dismissed ${r.dismissed}, blocked ${r.blocked}`})),
     {keys: routeKeys, colors: COLORS, fmt: v => Math.round(v), height: 230, min: 4, label: "Stacked bar chart of findings per run by route"});
   bars($("chartCost"), runs.map(r => ({label: r.run.run, parts: {v: r.doc.cost_usd}, tip: `<b>Run ${r.run.run}</b>: ${esc(r.doc.file)}<br>${money(r.doc.cost_usd)}`})),
-    {keys: ["v"], colors: {v: "#2457C5"}, fmt: (v, axis) => axis ? "$" + v.toFixed(4) : money(v), label: "Bar chart of cost per run"});
+    {keys: ["v"], colors: {v: COLORS.report}, fmt: (v, axis) => axis ? "$" + v.toFixed(4) : money(v), label: "Bar chart of cost per run"});
   bars($("chartTime"), runs.map(r => ({label: r.run.run, parts: {v: r.doc.seconds}, tip: `<b>Run ${r.run.run}</b>: ${esc(r.doc.file)}<br>${r.doc.seconds.toFixed(1)} seconds`})),
-    {keys: ["v"], colors: {v: "#2457C5"}, fmt: v => v.toFixed(0) + " s", label: "Bar chart of time per run"});
+    {keys: ["v"], colors: {v: COLORS.report}, fmt: v => v.toFixed(0) + " s", label: "Bar chart of time per run"});
 
   const per = Object.fromEntries(Object.keys(SKILLS).map(k => [k, {report: 0, review: 0, accepted: 0, rejected: 0, dismissed: 0, blocked: 0}]));
   runs.forEach(r => r.fs.forEach(f => {
