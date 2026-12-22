@@ -1,0 +1,124 @@
+:root {
+  --indigo: #15162f;
+  --lilac: #d6c9ff;
+  --ice: #ade7f0;
+  --surface: #f5f4fa;
+  --surface-line: #e0ddef;
+  --desk: #f3f4fa;
+  --ink: #1c233d;
+  --ink-2: #44506c;
+  --ink-3: #545f7d;
+  --rule: #dddfee;
+  --accent: #176458;
+  --shadow: 0 18px 40px -26px #332b676b;
+}
+
+.dark-panel {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 85% 6%, #534188 0, transparent 53%),
+    radial-gradient(ellipse at 58% 105%, #174f69 0, transparent 57%),
+    linear-gradient(120deg, #111226, #232851 77%, #26264d);
+}
+.dark-panel::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    linear-gradient(90deg, #c4bfff14 1px, transparent 1px),
+    linear-gradient(#c4bfff14 1px, transparent 1px);
+  background-size: 36px 36px;
+  mask-image: linear-gradient(110deg, transparent 28%, #000 100%);
+}
+.hero-accent {
+  color: var(--lilac);
+  background: linear-gradient(110deg, var(--lilac) 12%, var(--ice) 95%);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.dark-panel .eyebrow { color: var(--lilac); }
+.intro .lede, .lab-hero .lede { color: #dce1f7; }
+.intro .appnote { color: #c8d1ed; }
+.intro .btn { border-color: #adb4df; }
+.intro .btn.primary {
+  border-color: #c4efe8;
+  background: linear-gradient(115deg, #a5f3d9, #c4ebff);
+  color: #153039;
+}
+.product-mark { background: linear-gradient(135deg, #c6f9e7, #b7d9fc); }
+
+.evidence-stage {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  max-width: 540px;
+  padding: 16px 16px 23px 5px;
+  perspective: 1200px;
+}
+.evidence-stage::before, .evidence-stage::after {
+  position: absolute;
+  content: "";
+  z-index: -1;
+  inset: 17px 15px 24px 6px;
+  border-radius: 21px;
+  pointer-events: none;
+}
+.evidence-stage::before {
+  transform: translate(16px, 18px) rotateX(12deg) rotateY(-14deg) rotateZ(3deg);
+  background: linear-gradient(150deg, #b3a8fb66, #586dce44 55%, #4ca5ba33);
+  box-shadow: 0 24px 32px #0b10218c, inset 0 0 0 1px #cfc1fd9c;
+}
+.evidence-stage::after {
+  transform: translate(8px, 10px) rotateX(9deg) rotateY(-11deg) rotateZ(1deg);
+  background: linear-gradient(135deg, #a696f899, #71c8e366 80%);
+  box-shadow: inset 0 0 0 1px #d9cdfad1;
+}
+.evidence-stage .evidence-preview {
+  margin: 0;
+  border: 1px solid #f6f7ff;
+  background: linear-gradient(150deg, #fff 28%, #edf0ff 115%);
+  box-shadow: 0 0 0 1px #a8a2da80, 0 18px 25px -16px #12122b;
+  transform: rotateX(5deg) rotateY(-7deg) rotateZ(-1deg);
+}
+.evidence-preview blockquote { border-color: #dcdff3; }
+.evidence-preview .evidence-finding { box-shadow: 0 4px 12px -9px #13614a79; }
+
+.evaluation-chart {
+  background: linear-gradient(155deg, white 22%, #f1effb);
+  border-color: var(--surface-line);
+}
+.evaluation-chart .chart-column { background: #8977bc; }
+.evaluation-chart .after .chart-column { background: linear-gradient(#3bb7a7, #17796d); }
+.evaluation-chart .paired-chart::before {
+  border-color: #d9d5e8;
+  background: linear-gradient(#d9d5e8, #d9d5e8) center / 100% 1px no-repeat;
+}
+.node[aria-pressed="true"] { background: #313568; border-color: #313568; }
+.detail .ex { background: var(--surface); }
+.trace-image { border-color: var(--surface-line); }
+.trace-image figcaption { background: var(--surface); }
+
+.lab-hero { box-shadow: 0 18px 32px -24px #17154dac; }
+.lab-hero .try-steps li span { background: #4e4e7e; color: #f2e9ff; }
+.lab-hero .selected {
+  border: 1px solid #f6f7ff;
+  background: linear-gradient(155deg, #fff 40%, #eeefff);
+  box-shadow: 5px 5px 0 #b5a9fa8f, 10px 10px 0 #8b90e366, 16px 21px 30px -8px #0a0d306e;
+}
+.lab-hero #sampleChart { background: #eeedfa; }
+.run-outcomes { background: linear-gradient(150deg, white 65%, #f1effb); }
+
+@media (max-width: 820px) {
+  .evidence-stage .evidence-preview { transform: none; }
+  .evidence-stage::before, .evidence-stage::after { transform: translate(7px, 9px); }
+}
+@media (forced-colors: active) {
+  .hero-accent { background: none; -webkit-text-fill-color: CanvasText; color: CanvasText; }
+  .chart-column { forced-color-adjust: none; }
+}
