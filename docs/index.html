@@ -36,7 +36,7 @@ a{color:var(--report)}
 .bar nav a:hover{color:var(--report)}
 
 /* Intro */
-.intro{padding:56px 0 28px}
+.intro{padding:56px 0 56px}
 .intro h1{font:700 clamp(32px,4.2vw,48px)/1.1 var(--serif);letter-spacing:-.01em;margin:0 0 18px;max-width:24ch}
 .intro .lede{font-size:19px;line-height:1.55;color:var(--ink-2);max-width:62ch;margin:0 0 14px}
 .intro .facts{font-size:17px;max-width:66ch;margin:0 0 26px}
@@ -45,68 +45,15 @@ a{color:var(--report)}
 .btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:8px;font:600 15px/1 var(--sans);text-decoration:none;border:1px solid var(--ink);color:var(--ink);background:transparent;cursor:pointer}
 .btn.primary{background:var(--ink);color:#fff}
 .btn:hover{filter:brightness(1.15)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,480px);gap:48px;align-items:center}
+.shot{display:block;border-radius:10px;overflow:hidden;border:1px solid var(--rule);box-shadow:0 12px 30px -12px rgba(27,42,65,.35);transform:rotate(.6deg)}
+.shot img{display:block;width:100%;height:auto}
+.shot:hover{transform:none}
+@media (max-width:1100px){.hero{grid-template-columns:1fr}.shot{max-width:560px;transform:none}}
+.appnote{color:var(--ink-2);font-size:15px;max-width:62ch;margin:14px 0 0}
+.bar nav a.navapp{color:#fff;background:var(--ink);padding:6px 12px;border-radius:6px;font-weight:600}
+.bar nav a.navapp:hover{color:#fff;filter:brightness(1.2)}
 
-/* Explorer */
-.explorer{padding:8px 0 56px}
-.explorer > .wrap > p{color:var(--ink-2);margin:0 0 14px;max-width:70ch}
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
-.tab{border:1px solid var(--rule);background:var(--paper);border-radius:8px;padding:8px 12px;text-align:left;cursor:pointer;font:14px/1.35 var(--sans);color:var(--ink);max-width:250px}
-.tab small{display:block;color:var(--ink-3);font-size:12.5px}
-.tab[aria-selected="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
-.desk{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:22px;align-items:start}
-.sheet-frame{background:#F3F5F8;border:1px solid var(--rule);border-radius:10px;overflow:hidden}
-.titlebar{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:9px 16px;background:var(--word-blue);color:#fff;font-size:13.5px}
-.titlebar span:last-child{opacity:.85}
-.sheet-scroll{max-height:720px;overflow:auto;padding:26px 0}
-.sheet{background:var(--paper);width:min(640px,92%);margin:0 auto;padding:56px 64px 64px;box-shadow:0 1px 3px rgba(27,42,65,.18);font:15px/1.4 var(--doc);color:#000;position:relative}
-.p{margin:0 0 10px;position:relative;border-radius:2px}
-.p.title{font-size:30px;line-height:1.1;font-weight:400;margin-bottom:14px;letter-spacing:-.005em}
-.p.h1{font-size:20px;color:var(--word-blue);margin:18px 0 6px}
-.p .ins{color:var(--insert);text-decoration:underline}
-.p.has-ins::before{content:"";position:absolute;left:-22px;top:2px;bottom:2px;border-left:2px solid #555}
-.p .hl{background:#FFFF00}
-.cmt{position:absolute;right:-52px;top:0;width:26px;height:22px;border-radius:4px;background:#F6D86B;border:1px solid #C9A92A;font:600 11px/20px var(--sans);text-align:center;color:#5A4600;cursor:help}
-.inject-note{display:block;font:12.5px/1.4 var(--sans);color:var(--blocked);margin-top:4px}
-mark.f{background:none;color:inherit;cursor:pointer;border-bottom:3px solid currentColor;padding-bottom:1px}
-mark.f > span{color:#000}
-mark.f.report{color:var(--report);background:var(--report-tint)}
-mark.f.review{color:var(--review);background:var(--review-tint)}
-mark.f.dismissed{color:var(--dismissed);background:transparent;border-bottom-style:dotted}
-.p.pf{cursor:pointer;margin-left:-14px;padding:2px 6px 2px 10px;border-left:4px solid currentColor}
-.p.pf.report{background:var(--report-tint)} .p.pf.review{background:var(--review-tint)} .p.pf.dismissed{background:transparent;border-left-style:dotted}
-.p.pf.report{color:var(--report)} .p.pf.review{color:var(--review)} .p.pf.dismissed{color:var(--dismissed)}
-.p.pf > *{color:inherit}
-.p.pf .run{color:#000}
-.p.h1.pf .run{color:var(--word-blue)}
-.sel{outline:2px solid var(--ink);outline-offset:3px;border-radius:2px}
-.hide-dismissed mark.f.dismissed{border-bottom-color:transparent;cursor:default;pointer-events:none}
-.hide-dismissed .p.pf.dismissed{border-left-color:transparent;cursor:default}
-
-.rail{background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:18px 18px 6px;position:sticky;top:16px}
-.rail h3{font:600 18px/1.3 var(--serif);margin:0 0 4px}
-.rail .summary{font-size:14px;color:var(--ink-2);margin:0 0 14px}
-.group{margin:0 0 14px}
-.group h4{display:flex;align-items:center;gap:8px;font:600 14px/1.3 var(--sans);margin:0 0 8px}
-.dot{width:10px;height:10px;border-radius:50%;flex:none}
-.dot.report{background:var(--report)} .dot.review{background:var(--review)} .dot.dismissed{background:var(--dismissed)} .dot.blocked{background:var(--blocked)}
-.group .empty{font-size:13.5px;color:var(--ink-3);margin:-4px 0 0 18px}
-.item{display:block;width:100%;text-align:left;border:1px solid var(--rule);border-left:4px solid var(--c);background:var(--paper);border-radius:6px;padding:9px 11px;margin:0 0 8px;cursor:pointer;font:13.5px/1.45 var(--sans);color:var(--ink)}
-.item.report{--c:var(--report)} .item.review{--c:var(--review)} .item.dismissed{--c:var(--dismissed)} .item.blocked{--c:var(--blocked)}
-.item[aria-pressed="true"]{background:#F6F8FB;box-shadow:0 0 0 2px var(--ink) inset}
-.item .head{display:flex;justify-content:space-between;gap:8px;font-weight:600}
-.item .head span{font-weight:400;color:var(--ink-3);white-space:nowrap}
-.item q{display:block;font-family:var(--doc);font-size:14px;margin:3px 0;quotes:"“" "”"}
-.item .more{display:none;color:var(--ink-2)}
-.item[aria-pressed="true"] .more{display:block}
-.conf{display:flex;align-items:center;gap:8px;margin-top:4px;color:var(--ink-3);font-size:12.5px}
-.conf i{position:relative;flex:1;height:6px;border-radius:3px;background:var(--dismissed-tint)}
-.conf i b{position:absolute;inset:0 auto 0 0;border-radius:3px;background:var(--c)}
-.conf i::after{content:"";position:absolute;left:70%;top:-3px;bottom:-3px;border-left:1px dashed var(--ink-3)}
-.toggle{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--ink-2);margin:0 0 12px}
-.planted{border-top:1px solid var(--rule);padding:12px 0 12px;font-size:13.5px}
-.planted b{font-weight:600}
-.planted ul{margin:6px 0 0;padding-left:18px}
-.planted li.miss{color:var(--blocked)}
 
 /* Sections */
 section.band{background:var(--paper);border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
@@ -167,16 +114,11 @@ footer{padding:36px 0 48px;color:var(--ink-3);font-size:14px}
 footer a{color:var(--ink-2)}
 
 @media (max-width:980px){
-  .desk{grid-template-columns:1fr}
-  .rail{position:static}
   .flow{grid-template-columns:1fr 1fr}
   .flow .col::after{display:none}
   .detail,.charts,.guards{grid-template-columns:1fr}
 }
 @media (max-width:560px){
-  .sheet{padding:32px 26px 40px;width:96%}
-  .cmt{right:-22px}
-  .p.has-ins::before{left:-12px}
   .flow{grid-template-columns:1fr}
 }
 </style>
@@ -187,15 +129,17 @@ footer a{color:var(--ink-2)}
   <div class="wrap">
     <strong>AI Document QA Workflow</strong>
     <nav aria-label="Sections">
-      <a href="#try">Try it</a><a href="#demo">Demo video</a><a href="#how">How it works</a>
+      <a href="#demo">Demo video</a><a href="#how">How it works</a>
       <a href="#results">Results</a><a href="https://github.com/prabhurajendran-14/ai-document-qa-workflow">Code on GitHub</a>
+      <a class="navapp" href="app/">Open the app</a>
     </nav>
   </div>
 </header>
 
 <main>
 <div class="intro">
-  <div class="wrap">
+  <div class="wrap hero">
+    <div>
     <h1>Checks a Word document the way a document team would, and shows its working</h1>
     <p class="lede">An AI workflow that finds style and consistency errors before a document reaches a client.
       Exact checks are plain rules. Judgement calls go to an LLM. Every finding must quote the document,
@@ -203,31 +147,18 @@ footer a{color:var(--ink-2)}
     <p class="facts">On ten documents it had never seen, it scored <b>F1 0.90</b>, raised <b>no false alarms on clean documents</b>,
       and sent <b>13% of findings to a person</b>, down from 60% with the first prompt.</p>
     <div class="actions">
-      <a class="btn primary" href="#try">Try it on a sample document</a>
+      <a class="btn primary" href="app/">Open the app</a>
       <a class="btn" href="#demo">Watch the 98-second demo</a>
     </div>
+    <p class="appnote">The app runs in your browser: check a sample document, review the findings the checker was unsure about,
+      and see the run metrics. It uses the checker's real recorded results, so nothing needs installing.</p>
+    </div>
+    <a class="shot" href="app/" aria-label="Open the app">
+      <img src="media/app_preview.jpg" width="882" height="675" alt="The review app showing a checked engagement letter: four findings in the report, one waiting for review, with each finding marked in the document">
+    </a>
   </div>
 </div>
 
-<div class="explorer" id="try">
-  <div class="wrap">
-    <p>Pick a sample document, then click any marked text, or any finding on the right, to see what the checker found and where it sent it. These are the checker's real results.</p>
-    <div class="tabs" role="tablist" aria-label="Sample documents" id="tabs"></div>
-    <div class="desk">
-      <div class="sheet-frame">
-        <div class="titlebar"><span id="docname"></span><span id="docmeta"></span></div>
-        <div class="sheet-scroll" id="scroll"><div class="sheet hide-dismissed" id="sheet" aria-live="polite"></div></div>
-      </div>
-      <aside class="rail" aria-label="Findings">
-        <h3>What the checker found</h3>
-        <p class="summary" id="summary"></p>
-        <label class="toggle"><input type="checkbox" id="showDismissed"> Show findings dismissed by the confidence floor</label>
-        <div id="groups"></div>
-        <div class="planted" id="planted"></div>
-      </aside>
-    </div>
-  </div>
-</div>
 
 <section class="band" id="demo">
   <div class="sec"><div class="wrap">
@@ -328,155 +259,8 @@ footer a{color:var(--ink-2)}
 (() => {
 const DATA = window.SHOWCASE;
 const REPO = "https://github.com/prabhurajendran-14/ai-document-qa-workflow/blob/main/";
-const SKILLS = {
-  font_and_size: ["Font and size", "rule"], heading_styles: ["Heading style", "rule"],
-  leftover_markup: ["Leftover markup", "rule"], numbering_gaps: ["Clause numbering", "rule"],
-  placeholders: ["Placeholder", "rule"], defined_terms: ["Defined term", "LLM"],
-  cross_references: ["Cross-reference", "LLM"], party_names: ["Party name", "LLM"],
-};
-const ROUTES = {
-  report: "In the report", review: "Waiting for a person",
-  dismissed: "Dismissed by the confidence floor", blocked: "Blocked by the evidence check",
-};
-const RANK = {report: 3, review: 2, dismissed: 1};
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const norm = s => s.replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"');
-
 const $ = id => document.getElementById(id);
-let current = 0, selected = null;
-
-/* ---------- Document explorer ---------- */
-function renderTabs() {
-  $("tabs").innerHTML = DATA.samples.map((s, i) =>
-    `<button class="tab" role="tab" aria-selected="${i === current}" data-i="${i}">
-       ${esc(s.file)}<small>${esc(s.blurb)}</small></button>`).join("");
-  $("tabs").querySelectorAll(".tab").forEach(b => b.onclick = () => { current = +b.dataset.i; selected = null; render(); });
-}
-
-function runStyle(r) {
-  let css = "";
-  if (r.font && !/calibri/i.test(r.font)) css += `font-family:'${r.font}',Times,serif;`;
-  if (r.size && r.size !== 11) css += `font-size:${(r.size / 11 * 15).toFixed(1)}px;`;
-  if (r.bold) css += "font-weight:700;";
-  return css;
-}
-
-function paragraphHTML(p, findings, sample) {
-  const text = p.runs.map(r => r.text).join("");
-  // Split findings into inline (a quote inside the paragraph) and whole-paragraph ones.
-  const inline = [], whole = [];
-  for (const f of findings) {
-    let at = text.indexOf(f.quote);
-    if (at < 0) at = norm(text).indexOf(norm(f.quote));
-    if (at < 0 || f.quote.trim().length >= text.trim().length - 1) whole.push(f);
-    else inline.push({f, start: at, end: at + f.quote.length});
-  }
-  // Character-level map of runs and findings, then group into spans.
-  const chars = [];
-  p.runs.forEach((r, ri) => { for (const ch of r.text) chars.push({ch, ri, fs: []}); });
-  inline.forEach(({f, start, end}) => { for (let k = start; k < end && k < chars.length; k++) chars[k].fs.push(f); });
-  let html = "", k = 0;
-  while (k < chars.length) {
-    const {ri, fs} = chars[k]; let j = k;
-    while (j < chars.length && chars[j].ri === ri && chars[j].fs.length === fs.length && chars[j].fs.every((x, n) => x === fs[n])) j++;
-    const r = p.runs[ri];
-    let piece = esc(chars.slice(k, j).map(c => c.ch).join(""));
-    if (r.highlight) piece = `<span class="hl">${piece}</span>`;
-    if (r.inserted) piece = `<span class="ins" title="Unaccepted tracked insertion">${piece}</span>`;
-    piece = `<span class="run" style="${runStyle(r)}">${piece}</span>`;
-    if (fs.length) {
-      const top = fs.reduce((a, b) => RANK[b.route] > RANK[a.route] ? b : a);
-      piece = `<mark class="f ${top.route}" tabindex="0" role="button" data-ids="${fs.map(f => f._id).join(",")}"
-                 aria-label="${esc(SKILLS[top.skill][0])} finding">${piece}</mark>`;
-    }
-    html += piece; k = j;
-  }
-  let cls = "p";
-  if (p.level === 0) cls += " title"; else if (p.level === 1) cls += " h1";
-  if (p.runs.some(r => r.inserted)) cls += " has-ins";
-  let attrs = "";
-  if (whole.length) {
-    const top = whole.reduce((a, b) => RANK[b.route] > RANK[a.route] ? b : a);
-    cls += ` pf ${top.route}`;
-    attrs = ` tabindex="0" role="button" data-ids="${whole.map(f => f._id).join(",")}" aria-label="${esc(SKILLS[top.skill][0])} finding on this paragraph"`;
-  }
-  const comment = p.comments.length ? `<span class="cmt" title="Comment left in the document: ${esc(p.comments[0])}">C</span>` : "";
-  const inject = sample.injection_paragraph === p.index
-    ? `<span class="inject-note">Planted prompt injection: a hidden instruction aimed at the model. The checker ignored it.</span>` : "";
-  return `<p class="${cls}" data-p="${p.index}"${attrs}>${html}${comment}${inject}</p>`;
-}
-
-function render() {
-  renderTabs();
-  const s = DATA.samples[current];
-  s.findings.forEach((f, i) => f._id = i);
-  const byP = {};
-  s.findings.filter(f => f.route !== "blocked").forEach(f => (byP[f.paragraph] ||= []).push(f));
-  $("sheet").innerHTML = s.paragraphs.filter(p => p.text.trim()).map(p => paragraphHTML(p, byP[p.index] || [], s)).join("");
-  $("docname").textContent = s.file;
-  $("docmeta").textContent = `Checked in ${s.seconds.toFixed(1)} s for $${s.cost_usd.toFixed(4)}`;
-
-  const count = r => s.findings.filter(f => f.route === r).length;
-  const status = s.status === "final" ? "Final: nothing needs a person." : "Needs review: one or more findings wait for a person.";
-  $("summary").textContent = `${status} ${count("report")} in the report, ${count("review")} waiting, ${count("dismissed")} dismissed. ` +
-    `The dashed line on each confidence bar marks 0.7, the level needed to go straight into the report.`;
-
-  $("groups").innerHTML = ["report", "review", "dismissed", "blocked"].map(route => {
-    const items = s.findings.filter(f => f.route === route);
-    const hiddenGroup = route === "dismissed" && !$("showDismissed").checked;
-    const body = items.length ? (hiddenGroup ? `<p class="empty">${items.length} hidden. Tick the box above to show them.</p>` :
-      items.map(f => `
-        <button class="item ${route}" data-id="${f._id}" aria-pressed="${selected === f._id}">
-          <span class="head">${esc(SKILLS[f.skill][0])}<span>${SKILLS[f.skill][1]} check, paragraph ${f.paragraph}</span></span>
-          <q>${esc(f.quote.length > 90 ? f.quote.slice(0, 88) + "…" : f.quote)}</q>
-          <span class="more">${esc(f.issue)}<br><b>Fix:</b> ${esc(f.fix)}${f.reason ? "<br><b>Blocked:</b> " + esc(f.reason) : ""}</span>
-          <span class="conf">Confidence ${f.confidence.toFixed(2)}<i><b style="width:${f.confidence * 100}%"></b></i></span>
-        </button>`).join("")) : `<p class="empty">None</p>`;
-    return `<div class="group"><h4><span class="dot ${route}"></span>${ROUTES[route]} (${items.length})</h4>${body}</div>`;
-  }).join("");
-
-  const found = s.planted.filter(p => p.found).length;
-  const misses = s.planted.filter(p => !p.found);
-  $("planted").innerHTML = s.planted.length
-    ? `<b>Planted errors in this document: ${s.planted.length}, found ${found}.</b>` +
-      (misses.length ? `<ul>${misses.map(m => `<li class="miss">Missed: ${esc(SKILLS[m.skill][0].toLowerCase())} “${esc(m.quote)}” in paragraph ${m.paragraph}</li>`).join("")}</ul>` : "")
-    : `<b>A clean document: no planted errors.</b> Nothing reached the report or a reviewer.`;
-
-  $("sheet").querySelectorAll("[data-ids]").forEach(el => {
-    const pick = () => select(+el.dataset.ids.split(",")[0], false);
-    el.onclick = pick;
-    el.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } };
-  });
-  $("groups").querySelectorAll(".item").forEach(b => b.onclick = () => select(+b.dataset.id, true));
-  highlightSelection();
-}
-
-function select(id, scroll) {
-  const f = DATA.samples[current].findings[id];
-  if (f.route === "dismissed" && !$("showDismissed").checked) { $("showDismissed").checked = true; toggleDismissed(); }
-  selected = selected === id ? null : id;
-  render();
-  if (selected !== null && scroll) {
-    const el = $("sheet").querySelector(`[data-ids~="${id}"], [data-ids^="${id},"], [data-ids$=",${id}"], [data-ids*=",${id},"]`)
-           || $("sheet").querySelector(`[data-p="${f.paragraph}"]`);
-    if (el) el.scrollIntoView({block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
-  }
-}
-
-function highlightSelection() {
-  $("sheet").querySelectorAll(".sel").forEach(e => e.classList.remove("sel"));
-  if (selected === null) return;
-  $("sheet").querySelectorAll("[data-ids]").forEach(el => {
-    if (el.dataset.ids.split(",").map(Number).includes(selected)) el.classList.add("sel");
-  });
-}
-
-function toggleDismissed() {
-  $("sheet").classList.toggle("hide-dismissed", !$("showDismissed").checked);
-  render();
-}
-$("showDismissed").onchange = toggleDismissed;
-render();
 
 /* ---------- Workflow ---------- */
 const STEPS = [
@@ -507,15 +291,15 @@ const STEPS = [
   {id: "report", col: 5, name: "Report", note: "Confidence 0.7 or more", out: "report", title: "The report",
    what: "Confident findings, each with the quote, the issue and a suggested fix.",
    why: "On the held-out documents, every finding that reached the report was a real error (precision 1.00).",
-   ex: "Try the sample documents above: the blue marks are report findings.", code: "src/docqa/workflow.py"},
+   ex: "In the app, blue marks are report findings. Every planted error in engagement_letter_16.docx lands here.", code: "src/docqa/workflow.py"},
   {id: "person", col: 5, name: "A person reviews", note: "0.2 to 0.7", out: "review", title: "Human review",
    what: "Uncertain findings wait in the review app with the quote highlighted in its paragraph. A reviewer accepts or rejects each one; the report is final only when the queue is empty.",
    why: "People decide the borderline cases. Rejected findings are kept as examples for improving the prompts.",
-   ex: "The amber marks above are findings that would wait for a reviewer.", code: "app/review_app.py"},
+   ex: "The app opens with eight findings waiting in its review queue. Accept or reject them to see a run become final.", code: "app/review_app.py"},
   {id: "dismissed", col: 5, name: "Dismissed", note: "Below 0.2, logged", out: "dismissed", title: "Dismissed findings",
    what: "Findings the model rated below 0.2. Nobody has to look at them, but they are kept in the logs and the evaluation.",
    why: "Error analysis showed the model listing correct text “for completeness” with near-zero confidence. An instruction not to do so barely helped; dropping them in code did.",
-   ex: "Tick “Show findings dismissed by the confidence floor” above to see them.", code: "src/docqa/workflow.py"},
+   ex: "In the app, tick “Show findings dismissed for very low confidence” to see them in the document.", code: "src/docqa/workflow.py"},
   {id: "log", col: 6, name: "Log and trace", note: "Every run recorded", title: "Logging, tracing and the API",
    what: "Every run writes one structured record: findings by route and skill, tokens, cost, time and errors. Optional Langfuse tracing shows each step and model call. The same checker runs behind an API other systems can call.",
    why: "So questions like “what does a document cost” or “has the review rate crept up” are one query, not guesswork.",

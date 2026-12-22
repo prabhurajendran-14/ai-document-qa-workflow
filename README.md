@@ -12,9 +12,13 @@ uncertain findings go to a person instead of the report.
 measured prompt and guardrail changes cut the share of findings needing human review from 60%
 to 13%.** Cost is about $0.0017 and 5–7 seconds per document.
 
-**[Explore it in your browser](https://prabhurajendran-14.github.io/ai-document-qa-workflow/)**, with
-no install: click through real results on sample documents, watch a 98-second captioned demo of
-the review app, and step through the workflow and the evaluation.
+**Try it in your browser, with nothing to install:**
+
+- **[The app](https://prabhurajendran-14.github.io/ai-document-qa-workflow/app/)**: check any of
+  the 40 sample documents, accept or reject the findings waiting for review, and see the run
+  metrics. It uses the checker's real recorded results.
+- **[How it works](https://prabhurajendran-14.github.io/ai-document-qa-workflow/)**: a 98-second
+  captioned demo, the workflow step by step, the evaluation and the guardrails.
 
 ## The problem
 
@@ -216,7 +220,7 @@ src/docqa/
 app/review_app.py      Streamlit: check, review queue, metrics
 prompts/               v1, v2 and v3 of each LLM prompt
 scripts/               dataset generator, single-document check, replay and showcase builders
-docs/                  project page (GitHub Pages), demo video, workflow graph
+docs/                  GitHub Pages: explanation page, browser app (docs/app/), demo video
 eval/                  evaluation harness and every run's results
 tests/                 96 tests
 ```
