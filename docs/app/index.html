@@ -324,6 +324,7 @@ td .open{font-size:13.5px}
         </div>
         <div class="tiles" id="tiles"></div>
         <div class="route-band" id="routeBand" aria-hidden="true"></div>
+        <div id="goQueue"></div>
         <div class="desk">
           <div class="frame">
             <div class="titlebar"><span id="barName"></span><span id="barMeta"></span></div>
@@ -332,7 +333,6 @@ td .open{font-size:13.5px}
           <aside class="rail" aria-label="Findings">
             <p class="intro">Click a finding to see it in the document, or click marked text. The dashed line on each bar marks 0.7, the confidence needed to go straight into the report.</p>
             <label class="toggle"><input type="checkbox" id="showDismissed"> Show findings dismissed for very low confidence</label>
-            <div id="goQueue"></div>
             <div id="groups"></div>
             <details class="answer" id="answer"></details>
           </aside>
@@ -615,7 +615,8 @@ function renderResult() {
   $("routeBand").innerHTML = Object.entries(COLORS).filter(([route]) => n(route))
     .map(([route, color]) => `<span style="--count:${n(route)};--route-color:${color}"></span>`).join("");
   $("goQueue").innerHTML = waiting
-    ? `<p class="goqueue"><a class="btn small primary" href="#queue/${run.run}">Review ${waiting === 1 ? "the waiting finding" : waiting + " findings from this run"} <span aria-hidden="true">→</span></a></p>` : "";
+    ? `<div class="next-action"><span>Resolve the waiting ${waiting === 1 ? "finding" : "findings"} to finalise this run.</span>
+         <a class="btn small primary" href="#queue/${run.run}">Review ${waiting === 1 ? "the waiting finding" : waiting + " findings from this run"} <span aria-hidden="true">→</span></a></div>` : "";
   $("groups").innerHTML = GROUPS.map(([g, title]) => {
     const items = fs.filter(f => f.shown === g);
     if (g === "rejected" && !items.length) return "";
