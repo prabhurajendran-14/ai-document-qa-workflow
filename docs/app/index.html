@@ -170,7 +170,6 @@ mark.f.rejected{color:var(--dismissed);border-bottom-style:dashed}
 .answer summary{cursor:pointer;font-weight:600}
 .answer ul{margin:8px 0 0;padding-left:18px}
 .answer li.miss{color:var(--blocked)}
-.goqueue{margin:4px 0 14px}
 
 /* Queue */
 .qlist{display:grid;gap:14px;max-width:880px}
@@ -275,7 +274,9 @@ td .open{font-size:13.5px}
             <h1 id="h-check">Try the document QA workflow</h1>
             <p class="lede">Replay a check, inspect the highlighted evidence, then accept or reject an uncertain finding.</p>
             <ol class="try-steps">
-              <li>Check a sample</li><li>Review a finding</li><li>See run metrics</li>
+              <li><span aria-hidden="true">1</span>Check a sample</li>
+              <li><span aria-hidden="true">2</span>Review a finding</li>
+              <li><span aria-hidden="true">3</span>See run metrics</li>
             </ol>
           </div>
           <div class="panel selected" aria-live="polite">
