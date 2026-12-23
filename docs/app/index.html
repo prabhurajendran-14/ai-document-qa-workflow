@@ -509,11 +509,22 @@ function renderChoose() {
   const d = DOCS[chosen];
   $("selLabel").textContent = chosen === D.featured[0] ? "Recommended sample" : "Selected sample";
   $("selName").textContent = d.file;
-  $("selInfo").textContent = chosen === D.featured[0]
-    ? "An engagement letter with report findings and an item to review."
-    : `${TEMPLATES[d.template]} · ${d.paragraphs.filter(p => p.text.trim()).length} paragraphs`;
+  $("selInfo").textContent = d.blurb || `${TEMPLATES[d.template]}${d.split === "test" ? ", held-out test set" : ""}`;
   $("selDl").href = "samples/" + d.file;
-  showFindingChart($("sampleChart"), d.findings.map(f => f.route));
+  showDocFacts($("sampleChart"), d);
+}
+// Before the check, describe what's in the file, not what the checker found.
+function showDocFacts(element, d) {
+  const paras = d.paragraphs.filter(p => p.text.trim());
+  const facts = [
+    ["Paragraphs", paras.length],
+    ["Headings", paras.filter(p => p.level === 0 || p.level === 1).length],
+    ["Tracked changes", paras.reduce((a, p) => a + p.runs.filter(r => r.inserted).length, 0)],
+    ["Comments", paras.reduce((a, p) => a + p.comments.length, 0)],
+    ["Planted errors to find", d.planted.length || "none, it's clean"],
+  ];
+  element.innerHTML = `<ul class="finding-legend doc-facts" aria-label="What is in this document">${facts.map(([k, v]) =>
+    `<li><i style="--route-color:var(--ink-3)" aria-hidden="true"></i><span>${k}</span><b>${v}</b></li>`).join("")}</ul>`;
 }
 function choose(id) { chosen = id; $("dropmsg").textContent = ""; renderChoose(); }
 const sampleOption = d => `<option value="${d.id}">${esc(d.file)} (${KINDS[d.kind]})</option>`;

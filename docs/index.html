@@ -172,7 +172,7 @@ footer a{color:var(--ink-2)}
     <h2>Fewer false alarms and less to review</h2>
     <p class="lead">Both versions caught 13 of the 14 labelled errors. The final workflow sent fewer findings to a person and raised zero false alarms on clean documents.</p>
     <div class="evaluation-charts" id="comparison" role="group" aria-label="Held-out results for the first prompt and final workflow"></div>
-    <p class="assessment-note">The evaluation used fictional documents from three templates. I tuned on 30 documents and measured these results on a separate set of 10.</p>
+    <p class="assessment-note">The evaluation used fictional documents from three templates. I tuned on 30 documents and measured these results on a separate set of 10. Because the templates and the checker were written together, treat these scores as an upper bound; and with 14 errors in the test set, one miss moves recall by 7 points.</p>
     <details class="evaluation-details">
       <summary>See the full held-out results and development experiments</summary>
       <div class="test">

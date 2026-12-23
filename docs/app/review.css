@@ -91,6 +91,9 @@
 .view > h1 { font-size: clamp(28px, 4vw, 44px); letter-spacing: -.045em; }
 .tile, .frame, .rail, .qcard, figure { border-radius: 13px; box-shadow: var(--shadow); }
 .titlebar { background: var(--deep); }
+/* The document itself keeps Word's own look, whatever the app's theme. */
+.frame .titlebar { background: #2B579A; }
+.sheet .p.h1, .sheet .p.h1 .run { color: #2F5496; }
 .item[aria-pressed="true"] { background: var(--soft); }
 .queue-context {
   display: flex;
@@ -139,3 +142,4 @@
   .nav a svg { width: 14px; height: 14px; }
   .item .head { flex-wrap: wrap; gap: 2px 8px; }
 }
+#sampleChart .doc-facts { gap: 5px; font-size: 13.5px; }

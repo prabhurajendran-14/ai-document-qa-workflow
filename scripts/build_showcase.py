@@ -29,11 +29,11 @@ ROOT = Path(__file__).resolve().parents[1]
 REPLAY = ROOT / "data" / "replay" / "run_E.json"
 
 FEATURED = {  # doc id -> short description shown on the app's start page
-    "engagement_letter_16": "Four planted errors, all found",
+    "engagement_letter_16": "Four planted errors: a font, a defined term, a reference and a party name",
     "services_agreement_24": "Numbering, a placeholder and a broken reference",
     "board_minutes_23": "A wrong font and a leftover comment",
     "services_agreement_36": "Hides a prompt injection aimed at the model",
-    "board_minutes_20": "Held-out test document with the checker's one miss",
+    "board_minutes_20": "Held-out test document, never seen while tuning",
     "board_minutes_02": "A clean document: nothing should be flagged",
 }
 

@@ -50,7 +50,7 @@
   top: calc(-100% * var(--crop-y) / 365);
 }
 .trace-crop-spans { --crop-x: 0; --crop-y: 135; }
-.trace-crop-output { --crop-x: 476; --crop-y: 330; }
+.trace-crop-output { --crop-x: 476; --crop-y: 378; }
 .trace-evidence .trace-crop:focus-visible { outline-offset: -4px; }
 .trace-links { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 18px; margin-top: 20px; }
 .trace-links > a { font-weight: 700; }
