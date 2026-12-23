@@ -17,7 +17,7 @@ to 13%.** Cost is about $0.0017 and 5–7 seconds per document.
 - **[The app](https://prabhurajendran-14.github.io/ai-document-qa-workflow/app/)**: check any of
   the 40 sample documents, accept or reject the findings waiting for review, and see the run
   metrics. It uses the checker's real recorded results.
-- **[How it works](https://prabhurajendran-14.github.io/ai-document-qa-workflow/)**: a 98-second
+- **[Project overview](https://prabhurajendran-14.github.io/ai-document-qa-workflow/)**: a 98-second
   captioned demo, the workflow step by step, the evaluation and the guardrails.
 
 ## The problem
@@ -179,6 +179,7 @@ Each run then prints, and the review app links to, its trace.
 | Start the review app (http://localhost:8501) | `streamlit run app/review_app.py` |
 | Evaluate on the dev set | `python eval/run_eval.py --run E` (add `--rules-only` for no API cost) |
 | Regenerate the dataset | `python scripts/make_dataset.py` |
+| Rebuild the website data from the recorded run | `python scripts/build_replay.py`, then `python scripts/build_showcase.py` |
 | Run lint and tests | `ruff check .` and `pytest` |
 
 The API: `POST /check` (upload), `GET /runs`, `GET /runs/{id}`, `GET /review-queue`,
@@ -220,7 +221,7 @@ src/docqa/
 app/review_app.py      Streamlit: check, review queue, metrics
 prompts/               v1, v2 and v3 of each LLM prompt
 scripts/               dataset generator, single-document check, replay and showcase builders
-docs/                  GitHub Pages: explanation page, browser app (docs/app/), demo video
+docs/                  GitHub Pages: project overview, browser app (docs/app/), demo video
 eval/                  evaluation harness and every run's results
 tests/                 96 tests
 ```
