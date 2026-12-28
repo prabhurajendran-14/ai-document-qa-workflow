@@ -66,3 +66,18 @@ def test_metadata_counts(new_doc, parse):
     assert doc.meta.paragraph_count == 1
     assert doc.meta.table_count == 1
     assert doc.meta.word_count == 3
+
+
+def test_tabs_and_line_breaks_are_kept(new_doc, parse):
+    new_doc.add_paragraph("Pay the fee\twithin\n30 days.")  # python-docx writes w:tab and w:br
+    assert parse(new_doc).paragraphs[0].text == "Pay the fee\twithin\n30 days."
+
+
+def test_text_is_the_runs_joined(new_doc, parse):
+    paragraph = new_doc.add_paragraph("Pay\t")
+    paragraph.add_run("the fee").bold = True
+    add_tracked(paragraph, "w:del", " promptly")
+    add_tracked(paragraph, "w:ins", " in full")
+    p = parse(new_doc).paragraphs[0]
+    assert p.text == "Pay\tthe fee in full"
+    assert p.text == "".join(run.text for run in p.runs)

@@ -2,6 +2,10 @@
 
 [![CI](https://github.com/prabhurajendran-14/ai-document-qa-workflow/actions/workflows/ci.yml/badge.svg)](https://github.com/prabhurajendran-14/ai-document-qa-workflow/actions/workflows/ci.yml)
 
+> **This is version 1, the first prototype.** Version 2 is the full application, with a React page,
+> corrected Word files, AWS hosting and automatic releases:
+> [aws-app](https://github.com/prabhurajendran-14/aws-app).
+
 An AI workflow that checks Word documents for style and consistency issues, built with LLM
 tool calling, LangGraph orchestration, guardrails, human-in-the-loop review and a measured
 evaluation framework. Rule-based checks handle what can be checked exactly; an LLM
@@ -165,8 +169,9 @@ cp .env.example .env            # then add ANTHROPIC_API_KEY=... (optional)
 ```
 
 Without an API key everything still runs as a rules-only checker. To see the full workflow
-for free, set `DOCQA_REPLAY=data/replay/run_E.json`: the LLM skills then return the findings
-recorded on the real run E for any of the 40 synthetic documents, with no API calls.
+for free, set `DOCQA_REPLAY=data/replay/run_E.json` and start the review app: the LLM skills then
+return the findings recorded on the real run E for any of the 40 synthetic documents, with no API
+calls. The setting works only in the review app, not in `check_one.py` or the API.
 
 To turn on tracing, create a free [Langfuse Cloud](https://cloud.langfuse.com) project, then
 add its keys to `.env` (`LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL`).
@@ -195,7 +200,7 @@ The API: `POST /check` (upload), `GET /runs`, `GET /runs/{id}`, `GET /review-que
   dev set; the test set was used once.
 - **Tests never call the API.** The LLM client talks to a small backend interface; tests use
   a fake that replays scripted responses, including failures. CI needs no secrets and costs
-  nothing. 96 tests run on Python 3.11 and 3.13, including tracing tests that capture
+  nothing. 100 tests run on Python 3.11 and 3.13, including tracing tests that capture
   real Langfuse spans in memory.
 - **Plain functions first, then the graph.** The steps in `pipeline.py` are ordinary,
   separately tested functions; `workflow.py` wires them into LangGraph for the bad-input
@@ -223,7 +228,7 @@ prompts/               v1, v2 and v3 of each LLM prompt
 scripts/               dataset generator, single-document check, replay and showcase builders
 docs/                  GitHub Pages: project overview, browser app (docs/app/), demo video
 eval/                  evaluation harness and every run's results
-tests/                 96 tests
+tests/                 100 tests
 ```
 
 ## Limits
